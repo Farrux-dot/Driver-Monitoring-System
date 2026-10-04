@@ -4,7 +4,7 @@ An educational computer-vision prototype for observing driver-facing video and f
 
 ## Phase 1 status
 
-The project foundation provides a modular Python package and a basic OpenCV camera/video preview. No face, drowsiness, distraction, impairment, or medical-condition detection is implemented yet.
+The project foundation provides a modular Python package, a basic OpenCV camera/video preview, and a MediaPipe facial-landmark debugging overlay. No drowsiness, distraction, impairment, or medical-condition detection is implemented yet.
 
 ## Planned architecture
 
@@ -33,6 +33,7 @@ Use Python 3.10–3.12. From PowerShell in the repository root:
 py -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install --upgrade pip
+python -m pip install --upgrade setuptools
 python -m pip install -r requirements.txt
 python -m pip install -e .
 ```
@@ -58,6 +59,19 @@ Press **q** or **Esc** in the preview window to exit. `--no-display` checks that
 ```powershell
 python -m dms.camera.preview --camera-index 0 --no-display --max-frames 30
 ```
+
+## Run face-landmark debugging (Phase 2)
+
+After installing the updated requirements, show the detected facial landmarks:
+
+```powershell
+python -m dms.detection.download_model
+python -m dms.detection.landmark_preview --camera-index 0
+```
+
+Landmarks are diagnostic output, not driver-state decisions. If no face is found,
+the preview displays `FACE NOT DETECTED`; temporary loss is expected under
+occlusion, poor lighting, or when the driver turns away.
 
 ## Test
 

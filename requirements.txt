@@ -1,6 +1,8 @@
 # Phase 1 runtime dependencies
-opencv-python>=4.10,<5
+# MediaPipe depends on the contrib distribution; do not install both OpenCV wheels.
+opencv-contrib-python>=4.10,<5
 numpy>=1.26,<3
+mediapipe>=0.10,<0.11
 
 # Development and test dependencies
 pytest>=8.0,<9

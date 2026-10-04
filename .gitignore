@@ -5,6 +5,7 @@ __pycache__/
 .mypy_cache/
 .coverage
 htmlcov/
+*.egg-info/
 
 # Local environments and configuration
 .venv/
@@ -21,6 +22,7 @@ models/*.onnx
 models/*.pt
 models/*.pth
 models/*.tflite
+models/*.task
 logs/
 *.log
 *.mp4
