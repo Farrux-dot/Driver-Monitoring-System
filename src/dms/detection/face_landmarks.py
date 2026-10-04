@@ -46,6 +46,14 @@ class DetectedFace:
         )
 
 
+def _to_detected_faces(detected_landmark_sets: Any) -> tuple[DetectedFace, ...]:
+    """Convert current MediaPipe nested landmark lists to project data objects."""
+    return tuple(
+        DetectedFace(tuple(Landmark(point.x, point.y, point.z) for point in landmark_set))
+        for landmark_set in detected_landmark_sets
+    )
+
+
 class MediaPipeFaceLandmarkerDetector:
     """Detect one driver's facial landmarks using MediaPipe Face Landmarker.
 
@@ -99,11 +107,7 @@ class MediaPipeFaceLandmarkerDetector:
         frame_rgb = cv2.cvtColor(frame_bgr, cv2.COLOR_BGR2RGB)
         image = self._mp.Image(image_format=self._mp.ImageFormat.SRGB, data=frame_rgb)
         result = self._landmarker.detect(image)
-        detected_meshes = result.face_landmarks
-        return tuple(
-            DetectedFace(tuple(Landmark(point.x, point.y, point.z) for point in mesh.landmark))
-            for mesh in detected_meshes
-        )
+        return _to_detected_faces(result.face_landmarks)
 
     def close(self) -> None:
         """Release MediaPipe resources."""

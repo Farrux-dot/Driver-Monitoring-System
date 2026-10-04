@@ -10,8 +10,22 @@ from dms.detection.face_landmarks import (
     Landmark,
     LandmarkDetectionError,
     MediaPipeFaceLandmarkerDetector,
+    _to_detected_faces,
     draw_landmarks,
 )
+
+
+class _MediaPipeLandmarkStub:
+    def __init__(self, x: float, y: float, z: float) -> None:
+        self.x = x
+        self.y = y
+        self.z = z
+
+
+def test_converts_current_mediapipe_nested_landmark_lists() -> None:
+    faces = _to_detected_faces([[_MediaPipeLandmarkStub(0.1, 0.2, -0.3)]])
+
+    assert faces == (DetectedFace((Landmark(0.1, 0.2, -0.3),)),)
 
 
 def test_pixel_points_scale_and_clip_normalized_landmarks() -> None:
