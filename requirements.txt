@@ -1,0 +1,6 @@
+# Phase 1 runtime dependencies
+opencv-python>=4.10,<5
+numpy>=1.26,<3
+
+# Development and test dependencies
+pytest>=8.0,<9

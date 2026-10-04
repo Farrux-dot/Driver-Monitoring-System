@@ -1,0 +1,70 @@
+# AI-Based Driver Monitoring System
+
+An educational computer-vision prototype for observing driver-facing video and flagging safety-relevant behavior over time. It is not an automotive-certified safety system and must not be used as the sole basis for driving decisions.
+
+## Phase 1 status
+
+The project foundation provides a modular Python package and a basic OpenCV camera/video preview. No face, drowsiness, distraction, impairment, or medical-condition detection is implemented yet.
+
+## Planned architecture
+
+```text
+src/dms/
+├── camera/       # Camera and video-file sources
+├── detection/    # Face and landmark detectors (Phase 2)
+├── features/     # Eye, mouth, pose, and gaze measurements
+├── monitoring/   # Temporal state and risk decisions
+├── alerts/       # Alert policies and output adapters
+└── utils/        # Shared timing, logging, and configuration helpers
+
+configs/          # Versioned, documented runtime settings
+data/             # Ignored raw/processed datasets; tracked placeholders only
+docs/             # Design notes and limitations
+models/           # Model metadata; learned weights are ignored
+notebooks/        # Exploration, kept separate from production code
+tests/            # Hardware-independent unit tests
+```
+
+## Setup
+
+Use Python 3.10–3.12. From PowerShell in the repository root:
+
+```powershell
+py -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+python -m pip install -e .
+```
+
+If PowerShell blocks activation, run `Set-ExecutionPolicy -Scope Process RemoteSigned` for the current session, or invoke `.venv\Scripts\python.exe` directly.
+
+## Run the video preview
+
+With a local camera:
+
+```powershell
+python -m dms.camera.preview --camera-index 0
+```
+
+With a video file:
+
+```powershell
+python -m dms.camera.preview --video path\to\driver_video.mp4
+```
+
+Press **q** or **Esc** in the preview window to exit. `--no-display` checks that a source can deliver frames without opening a window:
+
+```powershell
+python -m dms.camera.preview --camera-index 0 --no-display --max-frames 30
+```
+
+## Test
+
+```powershell
+python -m pytest
+```
+
+## Safety and limitations
+
+This prototype will be sensitive to lighting, camera placement, sunglasses, occlusions, image quality, head movement, and individual variation. Alerts will be based on sustained observable behavior, not isolated frames. A camera can observe visual cues only; it cannot prove intoxication, fatigue, or a medical condition. Alcohol detection requires appropriate additional sensors/data.
