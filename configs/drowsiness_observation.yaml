@@ -1,0 +1,9 @@
+# Initial research/prototype settings. Calibrate with subject/session-aware data
+# before interpreting this score in any evaluation.
+perclos_window_seconds: 60.0
+minimum_observed_seconds: 15.0
+elevated_perclos_threshold: 0.25
+high_perclos_threshold: 0.40
+prolonged_closure_reference_seconds: 1.50
+elevated_score_threshold: 35.0
+high_score_threshold: 65.0

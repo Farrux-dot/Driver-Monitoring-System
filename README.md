@@ -85,6 +85,17 @@ python -m dms.features.eye_preview --camera-index 0
 See `docs/eye_detection.md` for the EAR formula, initial thresholds, and their
 calibration limitations.
 
+## Run temporal eye-closure observations (Phase 4)
+
+This preview calculates a time-weighted rolling PERCLOS value and an explainable
+prototype score. It is an observation aid, not a diagnosis or safety-certified decision.
+
+```powershell
+python -m dms.monitoring.drowsiness_preview --camera-index 0
+```
+
+See `docs/drowsiness_observation.md` for its data-quality guard and calibration limits.
+
 ## Test
 
 ```powershell
