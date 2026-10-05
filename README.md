@@ -73,6 +73,18 @@ Landmarks are diagnostic output, not driver-state decisions. If no face is found
 the preview displays `FACE NOT DETECTED`; temporary loss is expected under
 occlusion, poor lighting, or when the driver turns away.
 
+## Run eye-analysis debugging (Phase 3)
+
+The Phase 3 preview displays EAR for both eyes, closure duration, and blink
+count. It reports measurements only; it does not diagnose drowsiness.
+
+```powershell
+python -m dms.features.eye_preview --camera-index 0
+```
+
+See `docs/eye_detection.md` for the EAR formula, initial thresholds, and their
+calibration limitations.
+
 ## Test
 
 ```powershell

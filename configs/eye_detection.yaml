@@ -1,0 +1,6 @@
+# Initial, conservative values for controlled camera testing.
+# These are not universal biometric constants; calibrate them with representative
+# recordings before using this prototype for any evaluation.
+eye_closed_ear_threshold: 0.21
+minimum_blink_duration_seconds: 0.05
+prolonged_eye_closure_seconds: 0.80
