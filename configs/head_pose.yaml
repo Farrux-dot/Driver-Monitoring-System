@@ -1,0 +1,5 @@
+# Initial prototype thresholds in degrees. Calibrate for camera placement and
+# whether the preview is mirrored before using them for an evaluation.
+maximum_forward_yaw_degrees: 25.0
+maximum_forward_pitch_degrees: 20.0
+maximum_forward_roll_degrees: 25.0

@@ -107,6 +107,17 @@ python -m dms.features.yawn_preview --camera-index 0
 
 See `docs/yawn_detection.md` for the mouth-opening ratio and limitations.
 
+## Run head-pose debugging (Phase 6)
+
+This preview estimates yaw, pitch, and roll from facial-landmark geometry. The
+forward-range label is not a gaze or attention decision.
+
+```powershell
+python -m dms.features.head_pose_preview --camera-index 0
+```
+
+See `docs/head_pose.md` for the method and camera-calibration limitations.
+
 ## Test
 
 ```powershell
