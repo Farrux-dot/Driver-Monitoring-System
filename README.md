@@ -118,6 +118,17 @@ python -m dms.features.head_pose_preview --camera-index 0
 
 See `docs/head_pose.md` for the method and camera-calibration limitations.
 
+## Run distraction observations (Phase 7)
+
+This preview reports only sustained head orientation outside the forward range
+and sustained face absence. It intentionally does not estimate eye gaze or emit alerts.
+
+```powershell
+python -m dms.monitoring.distraction_preview --camera-index 0
+```
+
+See `docs/distraction_observation.md` for the temporal guard and limitations.
+
 ## Test
 
 ```powershell
