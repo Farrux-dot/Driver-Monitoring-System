@@ -1,0 +1,3 @@
+# Initial values for camera testing only; calibrate with representative recordings.
+mouth_opening_ratio_threshold: 0.35
+minimum_yawn_duration_seconds: 1.50

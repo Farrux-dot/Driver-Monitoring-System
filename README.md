@@ -96,6 +96,17 @@ python -m dms.monitoring.drowsiness_preview --camera-index 0
 
 See `docs/drowsiness_observation.md` for its data-quality guard and calibration limits.
 
+## Run mouth and yawn observations (Phase 5)
+
+This preview shows normalized mouth opening, open-mouth duration, and sustained
+mouth-opening observations. It does not prove yawning, fatigue, or impairment.
+
+```powershell
+python -m dms.features.yawn_preview --camera-index 0
+```
+
+See `docs/yawn_detection.md` for the mouth-opening ratio and limitations.
+
 ## Test
 
 ```powershell
