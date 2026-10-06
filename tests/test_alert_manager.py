@@ -43,6 +43,14 @@ def test_high_risk_escalates_immediately_even_inside_cooldown() -> None:
     assert escalated.emit_audio is True
 
 
+def test_level_three_uses_its_own_four_second_audio_cooldown() -> None:
+    manager = AlertManager(audio_cooldown_seconds=10.0, level_3_audio_cooldown_seconds=4.0)
+
+    assert manager.update(_assessment(RiskLevel.HIGH_RISK), 0.0).emit_audio is True
+    assert manager.update(_assessment(RiskLevel.HIGH_RISK), 3.9).emit_audio is False
+    assert manager.update(_assessment(RiskLevel.HIGH_RISK), 4.0).emit_audio is True
+
+
 def test_manager_rejects_time_reversal() -> None:
     manager = AlertManager()
     manager.update(_assessment(RiskLevel.DROWSY), 2.0)

@@ -31,11 +31,14 @@ class AlertManager:
     """Escalate persistent risks while suppressing repeated audio requests."""
 
     def __init__(self, *, audio_escalation_delay_seconds: float = 3.0,
-                 audio_cooldown_seconds: float = 10.0) -> None:
-        if audio_escalation_delay_seconds <= 0 or audio_cooldown_seconds <= 0:
+                 audio_cooldown_seconds: float = 10.0,
+                 level_3_audio_cooldown_seconds: float = 4.0) -> None:
+        if min(audio_escalation_delay_seconds, audio_cooldown_seconds,
+               level_3_audio_cooldown_seconds) <= 0:
             raise ValueError("Alert timing thresholds must be positive.")
         self._audio_escalation_delay_seconds = audio_escalation_delay_seconds
         self._audio_cooldown_seconds = audio_cooldown_seconds
+        self._level_3_audio_cooldown_seconds = level_3_audio_cooldown_seconds
         self._active_risk: RiskLevel | None = None
         self._active_since: float | None = None
         self._last_audio_timestamp: float | None = None
@@ -59,9 +62,11 @@ class AlertManager:
         level = self._level_for(assessment.risk_level, timestamp_seconds)
         should_request_audio = level >= AlertLevel.AUDIO
         escalation = changed_risk and level >= AlertLevel.AUDIO
+        cooldown_seconds = (self._level_3_audio_cooldown_seconds
+                            if level is AlertLevel.PERSISTENT else self._audio_cooldown_seconds)
         audio_due = (
             self._last_audio_timestamp is None
-            or timestamp_seconds - self._last_audio_timestamp >= self._audio_cooldown_seconds
+            or timestamp_seconds - self._last_audio_timestamp >= cooldown_seconds
         )
         emit_audio = should_request_audio and (escalation or audio_due)
         if emit_audio:

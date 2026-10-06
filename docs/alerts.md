@@ -11,7 +11,8 @@ visual or audio feedback.
 | 2 | The same risk persists for 3 seconds | Visual warning plus audio request |
 | 3 | `HIGH_RISK` | Immediate persistent visual warning plus audio request |
 
-Audio requests are rate-limited to one every 10 seconds, except when risk
-escalates to a higher level. The included Windows audio adapter uses a system
-notification sound; it is a prototype output and should not be relied upon as a
-safety-critical warning device.
+Level 2 audio requests are rate-limited to one every 10 seconds. Level 3
+(`HIGH_RISK`) requests use a separate 4-second cooldown. Any escalation to a
+higher level can request audio immediately. The included Windows audio adapter
+uses a system notification sound; it is a prototype output and should not be
+relied upon as a safety-critical warning device.
