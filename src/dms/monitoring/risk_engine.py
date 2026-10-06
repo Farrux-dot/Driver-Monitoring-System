@@ -32,6 +32,11 @@ class RiskAssessment:
 class RiskEngine:
     """Apply documented precedence rules to temporal component observations."""
 
+    def __init__(self, *, continuous_looking_away_high_risk_seconds: float = 10.0) -> None:
+        if continuous_looking_away_high_risk_seconds <= 0:
+            raise ValueError("continuous_looking_away_high_risk_seconds must be positive.")
+        self._continuous_looking_away_high_risk_seconds = continuous_looking_away_high_risk_seconds
+
     def evaluate(self, *, drowsiness: DrowsinessObservation,
                  distraction: DistractionObservation, yawn: YawnStatus) -> RiskAssessment:
         """Return an explainable prototype risk assessment for the current frame."""
@@ -41,10 +46,16 @@ class RiskEngine:
         drowsiness_elevated = drowsiness.state is DrowsinessState.ELEVATED
         drowsiness_high = drowsiness.state is DrowsinessState.HIGH
         looking_away = distraction.attention_state is AttentionState.LOOKING_AWAY
+        prolonged_looking_away = (
+            looking_away
+            and distraction.looking_away_duration_seconds >= self._continuous_looking_away_high_risk_seconds
+        )
         yawn_support = yawn.sustained_yawn_observed
 
         if drowsiness_high:
             return RiskAssessment(RiskLevel.HIGH_RISK, self._reasons("high_drowsiness", yawn_support))
+        if prolonged_looking_away:
+            return RiskAssessment(RiskLevel.HIGH_RISK, ("continuous_looking_away",))
         if drowsiness_elevated and looking_away:
             return RiskAssessment(RiskLevel.HIGH_RISK,
                                   self._reasons("elevated_drowsiness", yawn_support, "looking_away"))
