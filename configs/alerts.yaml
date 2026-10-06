@@ -1,0 +1,4 @@
+# Prototype alert timing. Tune with validation data and human-factors testing.
+audio_escalation_delay_seconds: 3.0
+audio_cooldown_seconds: 10.0
+high_risk_escalates_immediately: true

@@ -140,6 +140,17 @@ python -m dms.monitoring.risk_preview --camera-index 0
 
 See `docs/risk_engine.md` for the exact prototype rules and limitations.
 
+## Run alert preview (Phase 9)
+
+This preview adds visual warnings and rate-limited Windows notification sounds
+to the Phase 8 risk observations. It is a prototype output, not a safety-certified alert.
+
+```powershell
+python -m dms.alerts.alert_preview --camera-index 0
+```
+
+See `docs/alerts.md` for the escalation and cooldown policy.
+
 ## Test
 
 ```powershell
