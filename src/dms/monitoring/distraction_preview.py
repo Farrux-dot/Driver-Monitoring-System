@@ -48,7 +48,8 @@ def _draw_status(frame: np.ndarray, observation: DistractionObservation, *, fps:
                 cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 255), 2, cv2.LINE_AA)
     if observation.pose is not None:
         cv2.putText(frame, f"Yaw: {observation.pose.yaw_degrees:+.1f} | "
-                           f"Pitch: {observation.pose.pitch_degrees:+.1f}", (16, 88),
+                           f"Pitch: {observation.pose.pitch_degrees:+.1f} | "
+                           f"Roll: {observation.pose.roll_degrees:+.1f}", (16, 88),
                     cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 255), 2, cv2.LINE_AA)
     cv2.putText(frame, "Gaze is not used", (16, 116), cv2.FONT_HERSHEY_SIMPLEX,
                 0.6, (255, 255, 255), 2, cv2.LINE_AA)

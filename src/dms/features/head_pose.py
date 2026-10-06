@@ -3,23 +3,24 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from math import atan2, degrees, hypot
+from math import atan2, degrees, hypot, isfinite
 
 import cv2
 import numpy as np
 
 from dms.detection.face_landmarks import DetectedFace
 
-# Nose tip, chin, outer eye corners, and mouth corners. The 3D coordinates are
-# an approximate generic face model in millimetre-like units, not biometric data.
+# Nose tip, chin, outer eye corners, and mouth corners. Coordinates use the
+# OpenCV camera convention: X right, Y down, Z forward. The 3D values are an
+# approximate generic face model in millimetre-like units, not biometric data.
 POSE_LANDMARK_INDICES = (1, 152, 33, 263, 61, 291)
 FACE_MODEL_POINTS = np.array([
     (0.0, 0.0, 0.0),
-    (0.0, -63.6, -12.5),
-    (-43.3, 32.7, -26.0),
-    (43.3, 32.7, -26.0),
-    (-28.9, -28.9, -24.1),
-    (28.9, -28.9, -24.1),
+    (0.0, 63.6, 12.5),
+    (-43.3, -32.7, 26.0),
+    (43.3, -32.7, 26.0),
+    (-28.9, 28.9, 24.1),
+    (28.9, 28.9, 24.1),
 ], dtype=np.float64)
 
 
@@ -71,14 +72,32 @@ def estimate_head_pose(face: DetectedFace, frame_shape: tuple[int, ...]) -> Head
 
 
 def rotation_matrix_to_euler_angles(rotation_matrix: np.ndarray) -> HeadPose:
-    """Convert a 3×3 rotation matrix to conventional pitch, yaw, and roll angles."""
+    """Convert a 3×3 rotation matrix to canonical pitch, yaw, and roll angles."""
     if rotation_matrix.shape != (3, 3):
         raise ValueError("rotation_matrix must have shape (3, 3).")
     horizontal_scale = hypot(rotation_matrix[0, 0], rotation_matrix[1, 0])
     pitch = degrees(atan2(rotation_matrix[2, 1], rotation_matrix[2, 2]))
     yaw = degrees(atan2(-rotation_matrix[2, 0], horizontal_scale))
     roll = degrees(atan2(rotation_matrix[1, 0], rotation_matrix[0, 0]))
-    return HeadPose(yaw_degrees=yaw, pitch_degrees=pitch, roll_degrees=roll)
+    return canonicalize_head_pose(HeadPose(yaw_degrees=yaw, pitch_degrees=pitch, roll_degrees=roll))
+
+
+def canonicalize_head_pose(pose: HeadPose) -> HeadPose:
+    """Wrap pose angles to [-180, 180) before they reach monitoring logic.
+
+    This makes equivalent full-turn representations stable. It intentionally
+    does not reinterpret a near-180° pitch as forward; that symptom must be
+    corrected through consistent 3D-model and camera coordinate conventions.
+    """
+    angles = (pose.yaw_degrees, pose.pitch_degrees, pose.roll_degrees)
+    if not all(isfinite(angle) for angle in angles):
+        raise ValueError("Head-pose angles must be finite.")
+    return HeadPose(*(_wrap_angle_degrees(angle) for angle in angles))
+
+
+def _wrap_angle_degrees(angle: float) -> float:
+    """Wrap one angle to the half-open canonical interval [-180, 180)."""
+    return (angle + 180.0) % 360.0 - 180.0
 
 
 def is_approximately_forward(
