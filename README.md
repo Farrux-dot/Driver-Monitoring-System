@@ -151,6 +151,10 @@ python -m dms.alerts.alert_preview --camera-index 0
 
 See `docs/alerts.md` for the escalation and cooldown policy.
 
+For an on-screen manual timing investigation, add `--trace-timing` to log each
+raw condition, persistence start, risk transition, and alert emission. See
+`docs/alert_timing.md` for the trace fields.
+
 ## Test
 
 ```powershell

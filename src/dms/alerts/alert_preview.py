@@ -20,6 +20,7 @@ from dms.features.mouth_analysis import YawnTracker, measure_mouth
 from dms.monitoring.distraction import DistractionTracker
 from dms.monitoring.drowsiness import DrowsinessMonitor
 from dms.monitoring.risk_engine import RiskEngine
+from dms.utils.timing_trace import PipelineTimingTracer
 
 LOGGER = logging.getLogger(__name__)
 WINDOW_NAME = "DMS Phase 9 - Alert Preview"
@@ -33,6 +34,8 @@ def build_parser() -> argparse.ArgumentParser:
     group.add_argument("--video", type=Path, help="Open this video file.")
     parser.add_argument("--width", type=int, help="Requested camera frame width.")
     parser.add_argument("--height", type=int, help="Requested camera frame height.")
+    parser.add_argument("--trace-timing", action="store_true",
+                        help="Log raw-condition, timer, risk, and alert timestamps to the console.")
     return parser
 
 
@@ -54,7 +57,8 @@ def _draw_alert(frame: np.ndarray, decision: AlertDecision, *, fps: float, laten
                 cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 255), 2, cv2.LINE_AA)
 
 
-def run_preview(source: SourceValue, *, width: int | None = None, height: int | None = None) -> None:
+def run_preview(source: SourceValue, *, width: int | None = None, height: int | None = None,
+                trace_timing: bool = False) -> None:
     """Show combined observations and rate-limited alert outputs until q/Escape."""
     eye_tracker = EyeClosureTracker()
     yawn_tracker = YawnTracker()
@@ -62,6 +66,7 @@ def run_preview(source: SourceValue, *, width: int | None = None, height: int | 
     distraction_tracker = DistractionTracker()
     risk_engine = RiskEngine()
     alert_manager = AlertManager()
+    timing_tracer = PipelineTimingTracer() if trace_timing else None
     started_at = time.perf_counter()
     frame_count = 0
     with VideoSource(source, width=width, height=height) as video_source:
@@ -93,6 +98,17 @@ def run_preview(source: SourceValue, *, width: int | None = None, height: int | 
                 assessment = risk_engine.evaluate(drowsiness=drowsiness, distraction=distraction,
                                                   yawn=yawn_status)
                 decision = alert_manager.update(assessment, now)
+                if timing_tracer is not None:
+                    for event in timing_tracer.observe(
+                        timestamp_seconds=now,
+                        eye_status=eye_status,
+                        distraction=distraction,
+                        assessment=assessment,
+                        decision=decision,
+                    ):
+                        LOGGER.info("TIMING stage=%s condition=%s t=%.3fs elapsed=%.3fs",
+                                    event.stage, event.condition, event.timestamp_seconds,
+                                    event.elapsed_seconds)
                 if decision.emit_audio:
                     play_warning_sound()
                 frame_count += 1
@@ -110,7 +126,7 @@ def main() -> int:
     args = build_parser().parse_args()
     source: SourceValue = args.video if args.video is not None else args.camera_index
     try:
-        run_preview(source, width=args.width, height=args.height)
+        run_preview(source, width=args.width, height=args.height, trace_timing=args.trace_timing)
     except (LandmarkDetectionError, VideoSourceError, ValueError) as error:
         LOGGER.error("Alert preview failed: %s", error)
         return 1
