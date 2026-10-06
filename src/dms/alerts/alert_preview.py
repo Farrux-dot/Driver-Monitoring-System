@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+from contextlib import nullcontext
 import logging
 import time
 from pathlib import Path
@@ -20,6 +21,7 @@ from dms.features.mouth_analysis import YawnTracker, measure_mouth
 from dms.monitoring.distraction import DistractionTracker
 from dms.monitoring.drowsiness import DrowsinessMonitor
 from dms.monitoring.risk_engine import RiskEngine
+from dms.utils.event_logging import JsonlEventLogger, build_monitoring_event
 from dms.utils.timing_trace import PipelineTimingTracer
 
 LOGGER = logging.getLogger(__name__)
@@ -36,6 +38,10 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--height", type=int, help="Requested camera frame height.")
     parser.add_argument("--trace-timing", action="store_true",
                         help="Log raw-condition, timer, risk, and alert timestamps to the console.")
+    parser.add_argument("--event-log", type=Path,
+                        help="Append structured JSONL monitoring events to this path.")
+    parser.add_argument("--log-every-frame", action="store_true",
+                        help="With --event-log, write derived observations for every frame.")
     return parser
 
 
@@ -58,7 +64,8 @@ def _draw_alert(frame: np.ndarray, decision: AlertDecision, *, fps: float, laten
 
 
 def run_preview(source: SourceValue, *, width: int | None = None, height: int | None = None,
-                trace_timing: bool = False) -> None:
+                trace_timing: bool = False, event_logger: JsonlEventLogger | None = None,
+                log_every_frame: bool = False) -> None:
     """Show combined observations and rate-limited alert outputs until q/Escape."""
     eye_tracker = EyeClosureTracker()
     yawn_tracker = YawnTracker()
@@ -67,6 +74,7 @@ def run_preview(source: SourceValue, *, width: int | None = None, height: int | 
     risk_engine = RiskEngine()
     alert_manager = AlertManager()
     timing_tracer = PipelineTimingTracer() if trace_timing else None
+    previous_log_signature: tuple[object, ...] | None = None
     started_at = time.perf_counter()
     frame_count = 0
     with VideoSource(source, width=width, height=height) as video_source:
@@ -111,6 +119,31 @@ def run_preview(source: SourceValue, *, width: int | None = None, height: int | 
                                     event.elapsed_seconds)
                 if decision.emit_audio:
                     play_warning_sound()
+                log_signature = (
+                    eye_status.eye_state,
+                    eye_status.prolonged_eye_closure,
+                    yawn_status.mouth_state,
+                    yawn_status.sustained_yawn_observed,
+                    distraction.attention_state,
+                    drowsiness.state,
+                    assessment.risk_level,
+                    decision.level,
+                )
+                state_changed = log_signature != previous_log_signature
+                if event_logger is not None and (log_every_frame or state_changed or decision.emit_audio):
+                    event_type = "audio_alert" if decision.emit_audio else (
+                        "state_change" if state_changed else "frame"
+                    )
+                    event_logger.log(build_monitoring_event(
+                        event_type=event_type,
+                        eye_status=eye_status,
+                        yawn_status=yawn_status,
+                        distraction=distraction,
+                        drowsiness=drowsiness,
+                        assessment=assessment,
+                        decision=decision,
+                    ))
+                previous_log_signature = log_signature
                 frame_count += 1
                 _draw_alert(frame, decision, fps=frame_count / max(now - started_at, 1e-6),
                             latency_ms=latency_ms)
@@ -124,10 +157,16 @@ def main() -> int:
     """Parse options and run the Phase 9 alert preview."""
     logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")
     args = build_parser().parse_args()
+    if args.log_every_frame and args.event_log is None:
+        build_parser().error("--log-every-frame requires --event-log.")
     source: SourceValue = args.video if args.video is not None else args.camera_index
     try:
-        run_preview(source, width=args.width, height=args.height, trace_timing=args.trace_timing)
-    except (LandmarkDetectionError, VideoSourceError, ValueError) as error:
+        logger_context = (JsonlEventLogger.open(args.event_log) if args.event_log is not None
+                          else nullcontext(None))
+        with logger_context as event_logger:
+            run_preview(source, width=args.width, height=args.height, trace_timing=args.trace_timing,
+                        event_logger=event_logger, log_every_frame=args.log_every_frame)
+    except (LandmarkDetectionError, VideoSourceError, ValueError, OSError) as error:
         LOGGER.error("Alert preview failed: %s", error)
         return 1
     return 0

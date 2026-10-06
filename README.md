@@ -155,6 +155,24 @@ For an on-screen manual timing investigation, add `--trace-timing` to log each
 raw condition, persistence start, risk transition, and alert emission. See
 `docs/alert_timing.md` for the trace fields.
 
+## Log monitoring events (Phase 10)
+
+Write important state transitions and audio-alert emissions as structured JSONL:
+
+```powershell
+python -m dms.alerts.alert_preview --camera-index 0 --event-log logs\monitoring_events.jsonl
+```
+
+For an explicitly consented data-collection session, `--log-every-frame` records
+the full derived feature stream for later labeling and evaluation:
+
+```powershell
+python -m dms.alerts.alert_preview --camera-index 0 --event-log logs\monitoring_events.jsonl --log-every-frame
+```
+
+The log contains derived observations only, not video frames or identity data.
+See `docs/event_logging.md` for the schema, privacy limits, and safe collection guidance.
+
 ## Test
 
 ```powershell
