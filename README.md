@@ -129,6 +129,17 @@ python -m dms.monitoring.distraction_preview --camera-index 0
 
 See `docs/distraction_observation.md` for the temporal guard and limitations.
 
+## Run combined risk observations (Phase 8)
+
+This preview combines the temporal drowsiness, mouth-opening, and distraction
+observations with documented rule precedence. It displays no alert.
+
+```powershell
+python -m dms.monitoring.risk_preview --camera-index 0
+```
+
+See `docs/risk_engine.md` for the exact prototype rules and limitations.
+
 ## Test
 
 ```powershell

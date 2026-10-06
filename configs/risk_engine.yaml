@@ -1,0 +1,5 @@
+# Explainable prototype rule priorities. These rules use already-temporal inputs.
+face_not_detected_priority: highest
+high_risk_when: high_drowsiness OR elevated_drowsiness_and_looking_away
+drowsy_when: elevated_drowsiness
+distracted_when: sustained_looking_away
