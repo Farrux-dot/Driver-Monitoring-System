@@ -173,11 +173,12 @@ python -m dms.alerts.alert_preview --camera-index 0 --event-log logs\monitoring_
 The log contains derived observations only, not video frames or identity data.
 See `docs/event_logging.md` for the schema, privacy limits, and safe collection guidance.
 
-## Run Desktop App V1
+## Run Desktop App V2
 
-Desktop App V1 provides a Windows interface for starting/stopping sessions,
-viewing the live camera and monitoring state, and writing one structured log per
-session. It preserves the command-line previews for debugging.
+Desktop App V2 provides a modern PySide6 interface for starting/stopping
+sessions, viewing the live camera and readable driver state, and writing one
+structured log per session. The camera and DMS inference continue to run in a
+background worker, and all command-line previews remain available for debugging.
 
 Double-click `launch_desktop_app.bat`, or run:
 
@@ -185,12 +186,14 @@ Double-click `launch_desktop_app.bat`, or run:
 .\.venv\Scripts\python.exe -m dms.desktop.qt_app
 ```
 
-Enter a Subject ID, optionally enter a Session ID, then select **Start Session**.
-See `docs/desktop_app_v1.md` for architecture, log behavior, and limitations.
+Enter a Subject ID, optionally enter a Session ID, then select **Start
+Monitoring**. Developer Mode reveals raw telemetry without cluttering the normal
+interface. See `docs/desktop_app_v2.md` for design, architecture, and limitations.
 
 ## Build the Windows executable
 
-Desktop App V1 can be packaged as a one-folder Windows executable:
+The last packaged executable represents the approved V1 interface. After V2
+visual review and approval, it can be rebuilt as a one-folder Windows executable:
 
 ```powershell
 .\.venv\Scripts\python.exe -m PyInstaller --noconfirm --clean dms_desktop.spec

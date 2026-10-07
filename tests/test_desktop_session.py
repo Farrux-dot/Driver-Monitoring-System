@@ -43,3 +43,18 @@ def test_session_manager_requires_an_active_session_for_events(tmp_path: Path) -
 
     with pytest.raises(RuntimeError, match="active monitoring session"):
         manager.log(_event())
+
+
+def test_session_manager_supports_repeated_sessions_without_overwriting(tmp_path: Path) -> None:
+    manager = SessionManager(tmp_path)
+    started = datetime(2026, 10, 7, 12, 0, tzinfo=UTC)
+
+    first = manager.start(subject_id="Driver_01", session_id="review", started_at=started)
+    manager.stop()
+    second = manager.start(subject_id="Driver_01", session_id="review", started_at=started)
+    manager.stop()
+
+    assert first.log_path.name == "review.jsonl"
+    assert second.log_path.name == "review_2.jsonl"
+    assert first.log_path.exists()
+    assert second.log_path.exists()
