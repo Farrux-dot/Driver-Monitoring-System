@@ -173,6 +173,21 @@ python -m dms.alerts.alert_preview --camera-index 0 --event-log logs\monitoring_
 The log contains derived observations only, not video frames or identity data.
 See `docs/event_logging.md` for the schema, privacy limits, and safe collection guidance.
 
+## Run Desktop App V1
+
+Desktop App V1 provides a Windows interface for starting/stopping sessions,
+viewing the live camera and monitoring state, and writing one structured log per
+session. It preserves the command-line previews for debugging.
+
+Double-click `launch_desktop_app.bat`, or run:
+
+```powershell
+.\.venv\Scripts\python.exe -m dms.desktop.qt_app
+```
+
+Enter a Subject ID, optionally enter a Session ID, then select **Start Session**.
+See `docs/desktop_app_v1.md` for architecture, log behavior, and limitations.
+
 ## Test
 
 ```powershell

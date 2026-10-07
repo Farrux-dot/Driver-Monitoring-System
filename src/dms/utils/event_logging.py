@@ -6,7 +6,7 @@ from dataclasses import asdict, dataclass
 from datetime import UTC, datetime
 import json
 from pathlib import Path
-from typing import TextIO
+from typing import Mapping, TextIO
 
 from dms.alerts.manager import AlertDecision
 from dms.features.eye_analysis import EyeClosureStatus
@@ -87,19 +87,21 @@ def build_monitoring_event(
 class JsonlEventLogger:
     """Append monitoring events as one UTF-8 JSON object per line."""
 
-    def __init__(self, stream: TextIO, *, close_stream: bool = False) -> None:
+    def __init__(self, stream: TextIO, *, close_stream: bool = False,
+                 context: Mapping[str, str] | None = None) -> None:
         self._stream = stream
         self._close_stream = close_stream
+        self._context = dict(context or {})
 
     @classmethod
-    def open(cls, path: Path) -> JsonlEventLogger:
+    def open(cls, path: Path, *, context: Mapping[str, str] | None = None) -> JsonlEventLogger:
         """Create parent directories and open an append-only JSONL log file."""
         path.parent.mkdir(parents=True, exist_ok=True)
-        return cls(path.open("a", encoding="utf-8"), close_stream=True)
+        return cls(path.open("a", encoding="utf-8"), close_stream=True, context=context)
 
     def log(self, event: MonitoringEvent) -> None:
         """Write and flush one event so interrupted sessions retain prior data."""
-        self._stream.write(json.dumps(event.to_record(), sort_keys=True) + "\n")
+        self._stream.write(json.dumps({**self._context, **event.to_record()}, sort_keys=True) + "\n")
         self._stream.flush()
 
     def close(self) -> None:
