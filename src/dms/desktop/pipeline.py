@@ -10,6 +10,7 @@ from typing import Protocol
 import numpy as np
 
 from dms.alerts.manager import AlertDecision, AlertManager
+from dms.alerts.presentation import AlertDisplayState, VisualAlertLatch
 from dms.detection.face_landmarks import DetectedFace
 from dms.features.eye_analysis import EyeClosureStatus, EyeMetrics, EyeClosureTracker, measure_eyes
 from dms.features.head_pose import HeadPose, HeadPoseError, estimate_head_pose
@@ -45,6 +46,7 @@ class PipelineResult:
     distraction: DistractionObservation
     assessment: RiskAssessment
     decision: AlertDecision
+    display_alert: AlertDisplayState
     inference_latency_ms: float
     event: MonitoringEvent
 
@@ -52,7 +54,7 @@ class PipelineResult:
 class DmsMonitoringPipeline:
     """Compose existing detection, monitoring, risk, and alert components."""
 
-    def __init__(self, detector: FaceDetector) -> None:
+    def __init__(self, detector: FaceDetector, *, visual_alert_hold_seconds: float = 4.0) -> None:
         self._detector = detector
         self._eye_tracker = EyeClosureTracker()
         self._yawn_tracker = YawnTracker()
@@ -60,6 +62,7 @@ class DmsMonitoringPipeline:
         self._distraction_tracker = DistractionTracker()
         self._risk_engine = RiskEngine()
         self._alert_manager = AlertManager()
+        self._visual_alert_latch = VisualAlertLatch(hold_seconds=visual_alert_hold_seconds)
 
     def process_frame(self, frame_bgr: np.ndarray, *, timestamp_seconds: float | None = None) -> PipelineResult:
         """Process one camera frame with the unchanged DMS decision pipeline."""
@@ -81,6 +84,7 @@ class DmsMonitoringPipeline:
             drowsiness=drowsiness, distraction=distraction, yawn=yawn_status
         )
         decision = self._alert_manager.update(assessment, now)
+        display_alert = self._visual_alert_latch.update(decision, now)
         event = build_monitoring_event(
             event_type="frame",
             eye_status=eye_status,
@@ -102,6 +106,7 @@ class DmsMonitoringPipeline:
             distraction=distraction,
             assessment=assessment,
             decision=decision,
+            display_alert=display_alert,
             inference_latency_ms=latency_ms,
             event=event,
         )

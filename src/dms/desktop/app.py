@@ -94,7 +94,10 @@ class MonitoringWorker(Thread):
                 height=self._settings.preview_height,
             )
             source.open()
-            pipeline = DmsMonitoringPipeline(MediaPipeFaceLandmarkerDetector())
+            pipeline = DmsMonitoringPipeline(
+                MediaPipeFaceLandmarkerDetector(),
+                visual_alert_hold_seconds=self._settings.visual_alert_hold_seconds,
+            )
             previous_signature: tuple[object, ...] | None = None
             started_at = time.perf_counter()
             frame_count = 0

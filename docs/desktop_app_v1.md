@@ -34,6 +34,15 @@ The default config records every derived frame for consented dataset collection.
 Change `logging.log_every_frame` in `configs/desktop_app.json` to `false` to
 record only important state transitions and audio requests.
 
+## Visual alert retention
+
+The live risk state resets as soon as the observed condition clears. To make a
+short alert readable, the desktop presentation retains its latest visual alert
+for four seconds after recovery and marks it as a recent, cleared alert. This
+does not prolong the risk state, replay audio, or change detection thresholds.
+Change `alerts.visual_hold_seconds` in `configs/desktop_app.json` to adjust only
+this visual retention period.
+
 ## Launch
 
 Double-click `launch_desktop_app.bat` in Windows Explorer, or run:

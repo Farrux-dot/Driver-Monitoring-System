@@ -8,5 +8,8 @@
   "logging": {
     "directory": "logs",
     "log_every_frame": true
+  },
+  "alerts": {
+    "visual_hold_seconds": 4.0
   }
 }
