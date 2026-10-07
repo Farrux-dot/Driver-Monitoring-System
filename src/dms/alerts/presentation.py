@@ -20,7 +20,7 @@ class AlertDisplayState:
 class VisualAlertLatch:
     """Keep the latest visual alert visible briefly after its risk clears."""
 
-    def __init__(self, *, hold_seconds: float = 4.0) -> None:
+    def __init__(self, *, hold_seconds: float = 2.0) -> None:
         if hold_seconds <= 0:
             raise ValueError("hold_seconds must be positive.")
         self._hold_seconds = hold_seconds

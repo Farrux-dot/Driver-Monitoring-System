@@ -20,7 +20,7 @@ class DesktopSettings:
     log_directory: Path = Path("logs")
     log_every_frame: bool = True
     developer_mode_default: bool = False
-    visual_alert_hold_seconds: float = 4.0
+    visual_alert_hold_seconds: float = 2.0
 
 
 def load_desktop_settings(path: Path = DEFAULT_SETTINGS_PATH) -> DesktopSettings:
@@ -42,7 +42,7 @@ def load_desktop_settings(path: Path = DEFAULT_SETTINGS_PATH) -> DesktopSettings
             log_directory=Path(logging_settings["directory"]),
             log_every_frame=logging_settings["log_every_frame"],
             developer_mode_default=display["developer_mode_default"],
-            visual_alert_hold_seconds=raw.get("alerts", {}).get("visual_hold_seconds", 4.0),
+            visual_alert_hold_seconds=raw.get("alerts", {}).get("visual_hold_seconds", 2.0),
         )
     except (KeyError, TypeError) as error:
         raise ValueError("Desktop settings are missing a required field.") from error

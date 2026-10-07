@@ -8,13 +8,13 @@ def _decision(level: AlertLevel, message: str = "") -> AlertDecision:
     return AlertDecision(level, message, level is not AlertLevel.NONE, False)
 
 
-def test_visual_alert_remains_for_four_seconds_after_risk_clears() -> None:
-    latch = VisualAlertLatch(hold_seconds=4.0)
+def test_visual_alert_remains_for_two_seconds_after_risk_clears() -> None:
+    latch = VisualAlertLatch(hold_seconds=2.0)
 
     active = latch.update(_decision(AlertLevel.VISUAL, "Look forward"), 10.0)
     held = latch.update(_decision(AlertLevel.NONE), 11.0)
-    almost_expired = latch.update(_decision(AlertLevel.NONE), 14.9)
-    expired = latch.update(_decision(AlertLevel.NONE), 15.0)
+    almost_expired = latch.update(_decision(AlertLevel.NONE), 12.9)
+    expired = latch.update(_decision(AlertLevel.NONE), 13.0)
 
     assert active.visible is True and active.is_held is False
     assert held.message == "Look forward" and held.is_held is True
@@ -23,7 +23,7 @@ def test_visual_alert_remains_for_four_seconds_after_risk_clears() -> None:
 
 
 def test_new_alert_replaces_a_held_alert() -> None:
-    latch = VisualAlertLatch(hold_seconds=4.0)
+    latch = VisualAlertLatch(hold_seconds=2.0)
     latch.update(_decision(AlertLevel.VISUAL, "First"), 1.0)
     latch.update(_decision(AlertLevel.NONE), 2.0)
 

@@ -38,7 +38,7 @@ record only important state transitions and audio requests.
 
 The live risk state resets as soon as the observed condition clears. To make a
 short alert readable, the desktop presentation retains its latest visual alert
-for four seconds after recovery and marks it as a recent, cleared alert. This
+for two seconds after recovery and marks it as a recent, cleared alert. This
 does not prolong the risk state, replay audio, or change detection thresholds.
 Change `alerts.visual_hold_seconds` in `configs/desktop_app.json` to adjust only
 this visual retention period.
