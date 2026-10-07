@@ -54,12 +54,15 @@ class PipelineResult:
 class DmsMonitoringPipeline:
     """Compose existing detection, monitoring, risk, and alert components."""
 
-    def __init__(self, detector: FaceDetector, *, visual_alert_hold_seconds: float = 2.0) -> None:
+    def __init__(self, detector: FaceDetector, *, visual_alert_hold_seconds: float = 2.0,
+                 looking_away_persistence_seconds: float = 5.0) -> None:
         self._detector = detector
         self._eye_tracker = EyeClosureTracker()
         self._yawn_tracker = YawnTracker()
         self._drowsiness_monitor = DrowsinessMonitor()
-        self._distraction_tracker = DistractionTracker()
+        self._distraction_tracker = DistractionTracker(
+            brief_glance_grace_seconds=looking_away_persistence_seconds
+        )
         self._risk_engine = RiskEngine()
         self._alert_manager = AlertManager()
         self._visual_alert_latch = VisualAlertLatch(hold_seconds=visual_alert_hold_seconds)

@@ -97,6 +97,7 @@ class MonitoringWorker(Thread):
             pipeline = DmsMonitoringPipeline(
                 MediaPipeFaceLandmarkerDetector(),
                 visual_alert_hold_seconds=self._settings.visual_alert_hold_seconds,
+                looking_away_persistence_seconds=self._settings.looking_away_persistence_seconds,
             )
             previous_signature: tuple[object, ...] | None = None
             started_at = time.perf_counter()

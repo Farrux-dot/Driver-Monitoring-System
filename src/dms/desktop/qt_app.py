@@ -14,7 +14,7 @@ from PySide6.QtGui import QCloseEvent, QImage, QPixmap
 from PySide6.QtWidgets import (
     QApplication, QCheckBox, QFormLayout, QFrame, QGridLayout, QGroupBox,
     QHBoxLayout, QLabel, QLineEdit, QMainWindow, QMessageBox, QPushButton,
-    QVBoxLayout, QWidget,
+    QSizePolicy, QVBoxLayout, QWidget,
 )
 
 from dms.desktop.app import MonitoringWorker, WorkerMessage
@@ -69,7 +69,8 @@ class DesktopWindow(QMainWindow):
         self._alert_banner = QLabel("NO ACTIVE ALERT")
         self._alert_banner.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self._alert_banner.setWordWrap(True)
-        self._alert_banner.setMinimumHeight(54)
+        self._alert_banner.setFixedHeight(82)
+        self._alert_banner.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Fixed)
         status_layout.addWidget(self._alert_banner)
         status_form = QFormLayout()
         status_layout.addLayout(status_form)
@@ -80,6 +81,9 @@ class DesktopWindow(QMainWindow):
             ("FPS", "fps"), ("Latency", "latency"),
         ):
             value = QLabel("—")
+            if key == "recent_alert":
+                value.setFixedHeight(24)
+                value.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Fixed)
             self._status[key] = value
             status_form.addRow(f"{label}:", value)
         layout.addWidget(status_group, 0, 1)
@@ -194,12 +198,13 @@ class DesktopWindow(QMainWindow):
         )
         self._set_alert_display(live_alert)
         if result.display_alert.is_held:
-            self._status["recent_alert"].setText(
-                f"Cleared: L{int(result.display_alert.level)} — {result.display_alert.message}"
-            )
+            recent_text = f"Cleared: L{int(result.display_alert.level)} — {result.display_alert.message}"
+            self._status["recent_alert"].setText(recent_text)
+            self._status["recent_alert"].setToolTip(recent_text)
             self._status["recent_alert"].setStyleSheet("color: #666666;")
         else:
             self._status["recent_alert"].setText("None")
+            self._status["recent_alert"].setToolTip("")
             self._status["recent_alert"].setStyleSheet("")
         self._status["eye"].setText(result.eye_status.eye_state.value)
         self._status["perclos"].setText(_format_float(result.drowsiness.perclos))

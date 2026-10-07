@@ -1,5 +1,5 @@
 # Initial prototype timing settings; calibrate with representative recordings.
-brief_glance_grace_seconds: 2.0
+brief_glance_grace_seconds: 5.0
 face_absence_threshold_seconds: 2.0
 maximum_forward_yaw_degrees: 25.0
 maximum_forward_pitch_degrees: 20.0

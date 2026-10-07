@@ -37,3 +37,14 @@ def test_tracker_reports_pose_unavailable_and_rejects_time_reversal() -> None:
     assert tracker.update(face_detected=True, pose=None, timestamp_seconds=1.0).attention_state is AttentionState.POSE_UNAVAILABLE
     with pytest.raises(ValueError, match="monotonic"):
         tracker.update(face_detected=True, pose=FORWARD_POSE, timestamp_seconds=0.5)
+
+
+def test_default_tracker_requires_five_seconds_of_continuous_head_turn() -> None:
+    tracker = DistractionTracker()
+
+    tracker.update(face_detected=True, pose=AWAY_POSE, timestamp_seconds=0.0)
+    brief = tracker.update(face_detected=True, pose=AWAY_POSE, timestamp_seconds=4.9)
+    away = tracker.update(face_detected=True, pose=AWAY_POSE, timestamp_seconds=5.0)
+
+    assert brief.attention_state is AttentionState.BRIEF_GLANCE
+    assert away.attention_state is AttentionState.LOOKING_AWAY

@@ -35,7 +35,7 @@ class DistractionTracker:
     def __init__(
         self,
         *,
-        brief_glance_grace_seconds: float = 2.0,
+        brief_glance_grace_seconds: float = 5.0,
         face_absence_threshold_seconds: float = 2.0,
         maximum_yaw_degrees: float = 25.0,
         maximum_pitch_degrees: float = 20.0,

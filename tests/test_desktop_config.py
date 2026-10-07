@@ -24,6 +24,7 @@ def test_load_desktop_settings_reads_supported_values(tmp_path: Path) -> None:
     assert settings.log_every_frame is False
     assert settings.developer_mode_default is True
     assert settings.visual_alert_hold_seconds == 2.0
+    assert settings.looking_away_persistence_seconds == 5.0
 
 
 def test_load_desktop_settings_rejects_invalid_camera_index(tmp_path: Path) -> None:

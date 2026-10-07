@@ -4,9 +4,10 @@
 
 The prototype considers two observable, camera-based signals: head orientation
 outside a provisional forward range and no detected face for a sustained interval.
-It allows a two-second grace period before reporting `LOOKING_AWAY` or
-`FACE_NOT_DETECTED`, so brief mirror/dashboard glances and one-frame landmark
-loss are not treated as a distraction observation.
+It allows a five-second grace period before reporting `LOOKING_AWAY`, so brief
+mirror/dashboard glances are not treated as a distraction observation. Face
+absence continues to use a separate two-second threshold so actual loss of the
+driver from the camera view is reported sooner.
 
 ## Not gaze tracking
 

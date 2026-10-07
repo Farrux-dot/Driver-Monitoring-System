@@ -43,6 +43,11 @@ seconds. This does not prolong the risk state, replay audio, or change detection
 thresholds. Change `alerts.visual_hold_seconds` in `configs/desktop_app.json` to
 adjust only that neutral recent-event period.
 
+Head orientation must remain outside the forward range for five seconds before
+the desktop reports `LOOKING_AWAY`. The duration is configured with
+`monitoring.looking_away_persistence_seconds`; face absence retains its separate
+two-second threshold.
+
 ## Launch
 
 Double-click `launch_desktop_app.bat` in Windows Explorer, or run:

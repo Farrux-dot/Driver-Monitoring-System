@@ -11,5 +11,8 @@
   },
   "alerts": {
     "visual_hold_seconds": 2.0
+  },
+  "monitoring": {
+    "looking_away_persistence_seconds": 5.0
   }
 }
