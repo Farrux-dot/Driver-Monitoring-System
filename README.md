@@ -188,6 +188,17 @@ Double-click `launch_desktop_app.bat`, or run:
 Enter a Subject ID, optionally enter a Session ID, then select **Start Session**.
 See `docs/desktop_app_v1.md` for architecture, log behavior, and limitations.
 
+## Build the Windows executable
+
+Desktop App V1 can be packaged as a one-folder Windows executable:
+
+```powershell
+.\.venv\Scripts\python.exe -m PyInstaller --noconfirm --clean dms_desktop.spec
+```
+
+Launch `dist\DriverMonitoringSystem\DriverMonitoringSystem.exe`. Keep the
+complete output folder together. See `docs/windows_executable.md` for details.
+
 ## Test
 
 ```powershell

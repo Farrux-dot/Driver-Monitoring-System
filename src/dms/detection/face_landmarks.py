@@ -9,12 +9,14 @@ from typing import Any
 import cv2
 import numpy as np
 
+from dms.utils.runtime_paths import resource_path
+
 
 class LandmarkDetectionError(RuntimeError):
     """Raised when facial landmark detection cannot process a frame."""
 
 
-DEFAULT_MODEL_PATH = Path("models/face_landmarker.task")
+DEFAULT_MODEL_PATH = resource_path("models/face_landmarker.task")
 
 
 @dataclass(frozen=True)

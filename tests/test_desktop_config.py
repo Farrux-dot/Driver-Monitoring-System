@@ -20,7 +20,7 @@ def test_load_desktop_settings_reads_supported_values(tmp_path: Path) -> None:
 
     assert settings.camera_index == 1
     assert (settings.preview_width, settings.preview_height) == (800, 600)
-    assert settings.log_directory == Path("session_logs")
+    assert settings.log_directory == Path.cwd() / "session_logs"
     assert settings.log_every_frame is False
     assert settings.developer_mode_default is True
     assert settings.visual_alert_hold_seconds == 2.0

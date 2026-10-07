@@ -287,6 +287,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Launch the DMS Desktop App V1.")
     parser.add_argument("--config", type=Path, default=DEFAULT_SETTINGS_PATH,
                         help="Path to the desktop JSON configuration file.")
+    parser.add_argument("--smoke-test", action="store_true", help=argparse.SUPPRESS)
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")
     try:
@@ -297,6 +298,8 @@ def main() -> int:
     application = QApplication([])
     window = DesktopWindow(settings)
     window.show()
+    if args.smoke_test:
+        QTimer.singleShot(250, window.close)
     return application.exec()
 
 
