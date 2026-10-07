@@ -76,7 +76,8 @@ class DesktopWindow(QMainWindow):
         for label, key in (
             ("Risk", "risk"), ("Alert", "alert"), ("Face", "face"), ("Eye", "eye"),
             ("PERCLOS", "perclos"), ("Eye closure", "closure"), ("Yawn count", "yawns"),
-            ("Attention", "attention"), ("FPS", "fps"), ("Latency", "latency"),
+            ("Attention", "attention"), ("Recent cleared event", "recent_alert"),
+            ("FPS", "fps"), ("Latency", "latency"),
         ):
             value = QLabel("—")
             self._status[key] = value
@@ -182,12 +183,24 @@ class DesktopWindow(QMainWindow):
     def _display_result(self, result: PipelineResult, fps: float) -> None:
         self._status["face"].setText("Present" if result.face_detected else "Missing")
         self._status["risk"].setText(result.assessment.risk_level.value.upper())
-        display_alert = result.display_alert
-        display_suffix = " (recent)" if display_alert.is_held else ""
         self._status["alert"].setText(
-            f"L{int(display_alert.level)} — {display_alert.message or 'None'}{display_suffix}"
+            f"L{int(result.decision.level)} — {result.decision.message or 'None'}"
         )
-        self._set_alert_display(display_alert)
+        live_alert = AlertDisplayState(
+            level=result.decision.level,
+            message=result.decision.message,
+            visible=result.decision.show_visual,
+            is_held=False,
+        )
+        self._set_alert_display(live_alert)
+        if result.display_alert.is_held:
+            self._status["recent_alert"].setText(
+                f"Cleared: L{int(result.display_alert.level)} — {result.display_alert.message}"
+            )
+            self._status["recent_alert"].setStyleSheet("color: #666666;")
+        else:
+            self._status["recent_alert"].setText("None")
+            self._status["recent_alert"].setStyleSheet("")
         self._status["eye"].setText(result.eye_status.eye_state.value)
         self._status["perclos"].setText(_format_float(result.drowsiness.perclos))
         self._status["closure"].setText(f"{result.eye_status.eye_closure_duration_seconds:.2f} s")
@@ -207,8 +220,6 @@ class DesktopWindow(QMainWindow):
             )
             return
         label = f"ALERT L{int(alert.level)}\n{alert.message}"
-        if alert.is_held:
-            label += "\nRecent alert — condition has cleared"
         colors = {
             1: ("#ffd966", "#3d3200"),
             2: ("#f6b26b", "#4a2100"),
@@ -260,8 +271,8 @@ def _developer_text(result: PipelineResult, fps: float) -> str:
         f"Eye closure: {result.eye_status.eye_closure_duration_seconds:.2f}s | yawns: {result.yawn_status.yawn_count}",
         f"Yaw/Pitch/Roll: {pose_text} | away: {result.distraction.looking_away_duration_seconds:.2f}s",
         f"Risk: {result.assessment.risk_level.value} | reasons: {', '.join(result.assessment.reasons) or 'none'}",
-        f"Live alert: L{int(result.decision.level)} | displayed: L{int(result.display_alert.level)}"
-        f"{' held' if result.display_alert.is_held else ''} | FPS: {fps:.1f} | "
+        f"Live alert: L{int(result.decision.level)} | recent cleared: "
+        f"{'L' + str(int(result.display_alert.level)) if result.display_alert.is_held else 'none'} | FPS: {fps:.1f} | "
         f"latency: {result.inference_latency_ms:.1f}ms",
     ))
 
