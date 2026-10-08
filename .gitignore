@@ -37,3 +37,16 @@ logs/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Android and Gradle local state
+.tools/
+android/.gradle/
+android/local.properties
+android/**/build/
+android/.kotlin/
+android/captures/
+android/.externalNativeBuild/
+android/.cxx/
+*.iml
+*.jks
+*.keystore

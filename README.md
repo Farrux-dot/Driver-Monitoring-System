@@ -2,6 +2,14 @@
 
 An educational computer-vision prototype for observing driver-facing video and flagging safety-relevant behavior over time. It is not an automotive-certified safety system and must not be used as the sole basis for driving decisions.
 
+## Android status
+
+Android Milestone 1 provides a minimal Kotlin and Jetpack Compose project in
+`android/`. It verifies the toolchain only; camera capture, MediaPipe, driver
+monitoring, risk decisions, alerts, and logging are not implemented on Android
+yet. See `docs/android_toolchain.md` for the local setup and verification
+commands.
+
 ## Phase 1 status
 
 The project foundation provides a modular Python package, a basic OpenCV camera/video preview, and a MediaPipe facial-landmark debugging overlay. No drowsiness, distraction, impairment, or medical-condition detection is implemented yet.
