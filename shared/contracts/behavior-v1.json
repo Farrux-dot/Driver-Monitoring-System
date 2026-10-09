@@ -1,0 +1,81 @@
+{
+  "contract_version": "1.0.0",
+  "config_version": "desktop_rules_1.0.0",
+  "status": "prototype",
+  "time_semantics": {
+    "duration_clock": "monotonic",
+    "wall_clock": "utc_iso_8601",
+    "duration_unit": "seconds",
+    "elapsed_unit": "milliseconds",
+    "frame_timestamp_unit": "milliseconds"
+  },
+  "eye": {
+    "closed_ear_threshold": 0.21,
+    "minimum_blink_duration_s": 0.05,
+    "prolonged_eye_closure_s": 0.8
+  },
+  "mouth": {
+    "open_mor_threshold": 0.35,
+    "minimum_yawn_duration_s": 1.5
+  },
+  "drowsiness": {
+    "perclos_window_s": 60.0,
+    "minimum_observed_s": 15.0,
+    "elevated_perclos_threshold": 0.25,
+    "high_perclos_threshold": 0.4,
+    "prolonged_closure_reference_s": 1.5,
+    "perclos_score_weight": 0.7,
+    "closure_score_weight": 0.3,
+    "elevated_score_threshold": 35.0,
+    "high_score_threshold": 65.0
+  },
+  "attention": {
+    "looking_away_persistence_s": 5.0,
+    "face_absence_persistence_s": 2.0,
+    "maximum_forward_yaw_deg": 25.0,
+    "maximum_forward_pitch_deg": 20.0,
+    "maximum_forward_roll_deg": 25.0
+  },
+  "risk": {
+    "continuous_looking_away_high_risk_s": 10.0,
+    "precedence": [
+      "face_not_detected",
+      "high_drowsiness",
+      "continuous_looking_away",
+      "elevated_drowsiness_and_looking_away",
+      "elevated_drowsiness",
+      "looking_away",
+      "monitoring_limited",
+      "normal"
+    ]
+  },
+  "alerts": {
+    "audio_escalation_delay_s": 3.0,
+    "level_2_audio_cooldown_s": 10.0,
+    "level_3_audio_cooldown_s": 4.0,
+    "high_risk_escalates_immediately": true,
+    "recent_cleared_event_hold_s": 2.0
+  },
+  "enums": {
+    "eye_state": ["open", "closed", "unknown"],
+    "mouth_state": ["closed", "open", "unknown"],
+    "attention_state": [
+      "forward",
+      "brief_glance",
+      "looking_away",
+      "brief_face_loss",
+      "face_not_detected",
+      "pose_unavailable"
+    ],
+    "drowsiness_state": ["insufficient_data", "normal", "elevated", "high"],
+    "risk_state": [
+      "normal",
+      "monitoring_limited",
+      "distracted",
+      "drowsy",
+      "high_risk",
+      "face_not_detected"
+    ],
+    "alert_level": [0, 1, 2, 3]
+  }
+}

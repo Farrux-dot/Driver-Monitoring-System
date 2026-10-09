@@ -1,0 +1,53 @@
+{
+  "contract_version": "1.0.0",
+  "fixture_id": "attention_persistence_and_face_loss_v1",
+  "fixture_type": "attention",
+  "description": "Forward pose, sustained head turn, recovery, face absence, and unavailable pose.",
+  "samples": [
+    {
+      "timestamp_s": 0.0,
+      "input": { "face_detected": true, "pose_deg": { "yaw": 0.0, "pitch": 0.0, "roll": 0.0 } },
+      "expected": { "attention_state": "forward", "looking_away_duration_s": 0.0, "face_absent_duration_s": 0.0 }
+    },
+    {
+      "timestamp_s": 1.0,
+      "input": { "face_detected": true, "pose_deg": { "yaw": 30.0, "pitch": 0.0, "roll": 0.0 } },
+      "expected": { "attention_state": "brief_glance", "looking_away_duration_s": 0.0, "face_absent_duration_s": 0.0 }
+    },
+    {
+      "timestamp_s": 5.9,
+      "input": { "face_detected": true, "pose_deg": { "yaw": 30.0, "pitch": 0.0, "roll": 0.0 } },
+      "expected": { "attention_state": "brief_glance", "looking_away_duration_s": 4.9, "face_absent_duration_s": 0.0 }
+    },
+    {
+      "timestamp_s": 6.0,
+      "input": { "face_detected": true, "pose_deg": { "yaw": 30.0, "pitch": 0.0, "roll": 0.0 } },
+      "expected": { "attention_state": "looking_away", "looking_away_duration_s": 5.0, "face_absent_duration_s": 0.0 }
+    },
+    {
+      "timestamp_s": 6.5,
+      "input": { "face_detected": true, "pose_deg": { "yaw": 0.0, "pitch": 0.0, "roll": 0.0 } },
+      "expected": { "attention_state": "forward", "looking_away_duration_s": 0.0, "face_absent_duration_s": 0.0 }
+    },
+    {
+      "timestamp_s": 7.0,
+      "input": { "face_detected": false, "pose_deg": null },
+      "expected": { "attention_state": "brief_face_loss", "looking_away_duration_s": 0.0, "face_absent_duration_s": 0.0 }
+    },
+    {
+      "timestamp_s": 9.0,
+      "input": { "face_detected": false, "pose_deg": null },
+      "expected": { "attention_state": "face_not_detected", "looking_away_duration_s": 0.0, "face_absent_duration_s": 2.0 }
+    },
+    {
+      "timestamp_s": 9.5,
+      "input": { "face_detected": true, "pose_deg": null },
+      "expected": { "attention_state": "pose_unavailable", "looking_away_duration_s": 0.0, "face_absent_duration_s": 0.0 }
+    },
+    {
+      "timestamp_s": 10.0,
+      "input": { "face_detected": true, "pose_deg": { "yaw": 0.0, "pitch": 0.0, "roll": 0.0 } },
+      "expected": { "attention_state": "forward", "looking_away_duration_s": 0.0, "face_absent_duration_s": 0.0 }
+    }
+  ]
+}

@@ -1,0 +1,188 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:dms:contracts:observation:1.0.0",
+  "title": "DMS canonical observation v1",
+  "description": "Cross-platform derived prototype observation. Rule-engine output is not ground truth.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "record_type",
+    "app_version",
+    "platform",
+    "subject_id",
+    "session_id",
+    "config_version",
+    "timestamp_utc",
+    "elapsed_ms",
+    "frame_timestamp_ms",
+    "event_type",
+    "validity",
+    "eye",
+    "mouth",
+    "head_attention",
+    "rule_engine_output",
+    "performance"
+  ],
+  "properties": {
+    "schema_version": { "const": "1.0.0" },
+    "record_type": { "const": "observation" },
+    "app_version": { "type": "string", "minLength": 1 },
+    "platform": { "enum": ["desktop", "android"] },
+    "subject_id": { "$ref": "#/$defs/identifier" },
+    "session_id": { "$ref": "#/$defs/identifier" },
+    "config_version": { "const": "desktop_rules_1.0.0" },
+    "timestamp_utc": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "Z$"
+    },
+    "elapsed_ms": { "type": "integer", "minimum": 0 },
+    "frame_timestamp_ms": { "type": "integer", "minimum": 0 },
+    "event_type": {
+      "enum": ["frame", "state_change", "alert_event", "diagnostic"]
+    },
+    "validity": { "$ref": "#/$defs/validity" },
+    "eye": { "$ref": "#/$defs/eye" },
+    "mouth": { "$ref": "#/$defs/mouth" },
+    "head_attention": { "$ref": "#/$defs/head_attention" },
+    "rule_engine_output": { "$ref": "#/$defs/rule_engine_output" },
+    "performance": { "$ref": "#/$defs/performance" }
+  },
+  "$defs": {
+    "identifier": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+    },
+    "nullable_nonnegative_number": {
+      "type": ["number", "null"],
+      "minimum": 0
+    },
+    "nullable_number": {
+      "type": ["number", "null"]
+    },
+    "validity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["face_detected", "landmarks_valid", "eyes_valid", "mouth_valid", "head_pose_valid"],
+      "properties": {
+        "face_detected": { "type": "boolean" },
+        "landmarks_valid": { "type": "boolean" },
+        "eyes_valid": { "type": "boolean" },
+        "mouth_valid": { "type": "boolean" },
+        "head_pose_valid": { "type": "boolean" }
+      }
+    },
+    "eye": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "left_ear",
+        "right_ear",
+        "ear",
+        "eye_state",
+        "eye_closure_duration_s",
+        "blink_count",
+        "perclos",
+        "perclos_window_s"
+      ],
+      "properties": {
+        "left_ear": { "$ref": "#/$defs/nullable_nonnegative_number" },
+        "right_ear": { "$ref": "#/$defs/nullable_nonnegative_number" },
+        "ear": { "$ref": "#/$defs/nullable_nonnegative_number" },
+        "eye_state": { "enum": ["open", "closed", "unknown"] },
+        "eye_closure_duration_s": { "type": "number", "minimum": 0 },
+        "blink_count": { "type": "integer", "minimum": 0 },
+        "perclos": { "type": ["number", "null"], "minimum": 0, "maximum": 1 },
+        "perclos_window_s": { "type": "number", "exclusiveMinimum": 0 }
+      }
+    },
+    "mouth": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mor", "mouth_state", "yawn_duration_s", "yawn_count"],
+      "properties": {
+        "mor": { "$ref": "#/$defs/nullable_nonnegative_number" },
+        "mouth_state": { "enum": ["closed", "open", "unknown"] },
+        "yawn_duration_s": { "type": "number", "minimum": 0 },
+        "yawn_count": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "head_attention": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "head_yaw_deg",
+        "head_pitch_deg",
+        "head_roll_deg",
+        "attention_state",
+        "looking_away_duration_s",
+        "face_absent_duration_s"
+      ],
+      "properties": {
+        "head_yaw_deg": { "$ref": "#/$defs/nullable_number" },
+        "head_pitch_deg": { "$ref": "#/$defs/nullable_number" },
+        "head_roll_deg": { "$ref": "#/$defs/nullable_number" },
+        "attention_state": {
+          "enum": [
+            "forward",
+            "brief_glance",
+            "looking_away",
+            "brief_face_loss",
+            "face_not_detected",
+            "pose_unavailable"
+          ]
+        },
+        "looking_away_duration_s": { "type": "number", "minimum": 0 },
+        "face_absent_duration_s": { "type": "number", "minimum": 0 }
+      }
+    },
+    "rule_engine_output": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Deterministic prototype output; never an ML ground-truth label.",
+      "required": [
+        "drowsiness_score",
+        "drowsiness_state",
+        "risk_state",
+        "risk_reasons",
+        "alert_level",
+        "alert_event"
+      ],
+      "properties": {
+        "drowsiness_score": { "type": ["number", "null"], "minimum": 0, "maximum": 100 },
+        "drowsiness_state": { "enum": ["insufficient_data", "normal", "elevated", "high"] },
+        "risk_state": {
+          "enum": ["normal", "monitoring_limited", "distracted", "drowsy", "high_risk", "face_not_detected"]
+        },
+        "risk_reasons": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "uniqueItems": true
+        },
+        "alert_level": { "type": "integer", "minimum": 0, "maximum": 3 },
+        "alert_event": { "enum": ["none", "visual", "audio", "persistent"] }
+      }
+    },
+    "performance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "capture_fps",
+        "analyzed_fps",
+        "end_to_end_latency_ms",
+        "inference_latency_ms",
+        "dropped_or_skipped_frames"
+      ],
+      "properties": {
+        "capture_fps": { "$ref": "#/$defs/nullable_nonnegative_number" },
+        "analyzed_fps": { "$ref": "#/$defs/nullable_nonnegative_number" },
+        "end_to_end_latency_ms": { "$ref": "#/$defs/nullable_nonnegative_number" },
+        "inference_latency_ms": { "$ref": "#/$defs/nullable_nonnegative_number" },
+        "dropped_or_skipped_frames": { "type": "integer", "minimum": 0 }
+      }
+    }
+  }
+}

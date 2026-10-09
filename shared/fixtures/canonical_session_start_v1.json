@@ -1,0 +1,25 @@
+{
+  "schema_version": "1.0.0",
+  "record_type": "session_start",
+  "app_version": "0.1.0",
+  "platform": "android",
+  "subject_id": "Driver_01",
+  "session_id": "Driver_01_20261009T020000Z",
+  "config_version": "desktop_rules_1.0.0",
+  "timestamp_utc": "2026-10-09T02:00:00.000Z",
+  "elapsed_ms": 0,
+  "device": {
+    "device_model": "example_midrange_phone",
+    "os_version": "Android",
+    "device_id_hash": null
+  },
+  "camera": {
+    "lens_facing": "front",
+    "resolution_width": null,
+    "resolution_height": null
+  },
+  "model": {
+    "asset_id": null,
+    "sha256": null
+  }
+}

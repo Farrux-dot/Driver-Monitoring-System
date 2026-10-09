@@ -1,0 +1,81 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:dms:contracts:session-start:1.0.0",
+  "title": "DMS session-start record v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "record_type",
+    "app_version",
+    "platform",
+    "subject_id",
+    "session_id",
+    "config_version",
+    "timestamp_utc",
+    "elapsed_ms",
+    "device",
+    "camera",
+    "model"
+  ],
+  "properties": {
+    "schema_version": { "const": "1.0.0" },
+    "record_type": { "const": "session_start" },
+    "app_version": { "type": "string", "minLength": 1 },
+    "platform": { "enum": ["desktop", "android"] },
+    "subject_id": { "$ref": "#/$defs/identifier" },
+    "session_id": { "$ref": "#/$defs/identifier" },
+    "config_version": { "const": "desktop_rules_1.0.0" },
+    "timestamp_utc": { "type": "string", "format": "date-time", "pattern": "Z$" },
+    "elapsed_ms": { "const": 0 },
+    "device": { "$ref": "#/$defs/device" },
+    "camera": { "$ref": "#/$defs/camera" },
+    "model": { "$ref": "#/$defs/model" }
+  },
+  "$defs": {
+    "identifier": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+    },
+    "nullable_string": { "type": ["string", "null"] },
+    "nullable_positive_integer": { "type": ["integer", "null"], "minimum": 1 },
+    "device": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["device_model", "os_version", "device_id_hash"],
+      "properties": {
+        "device_model": { "type": "string", "minLength": 1 },
+        "os_version": { "type": "string", "minLength": 1 },
+        "device_id_hash": {
+          "type": ["string", "null"],
+          "pattern": "^[a-f0-9]{64}$",
+          "description": "Optional one-way SHA-256 pseudonymous device identifier."
+        }
+      }
+    },
+    "camera": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["lens_facing", "resolution_width", "resolution_height"],
+      "properties": {
+        "lens_facing": { "enum": ["front", "back", "external", "unknown"] },
+        "resolution_width": { "$ref": "#/$defs/nullable_positive_integer" },
+        "resolution_height": { "$ref": "#/$defs/nullable_positive_integer" }
+      }
+    },
+    "model": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["asset_id", "sha256"],
+      "properties": {
+        "asset_id": { "$ref": "#/$defs/nullable_string" },
+        "sha256": {
+          "type": ["string", "null"],
+          "pattern": "^[a-f0-9]{64}$"
+        }
+      }
+    }
+  }
+}

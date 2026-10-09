@@ -1,0 +1,70 @@
+{
+  "contract_version": "1.0.0",
+  "model_family": "MediaPipe Face Landmarker",
+  "model_asset": {
+    "status": "not_yet_pinned_for_android",
+    "required_before_landmark_milestone": ["source", "version", "license", "sha256"]
+  },
+  "analysis_coordinates": {
+    "orientation": "upright_analysis_image",
+    "preview_mirroring_affects_analysis": false,
+    "x": "normalized_0_to_1_rightward",
+    "y": "normalized_0_to_1_downward",
+    "z": "model_output_only_not_used_by_ear_mor_or_current_pnp",
+    "minimum_required_landmark_count": 388
+  },
+  "eyes": {
+    "anatomical_left": [33, 160, 158, 133, 153, 144],
+    "anatomical_right": [362, 385, 387, 263, 373, 380],
+    "point_order": [
+      "outer_corner",
+      "upper_left",
+      "upper_right",
+      "inner_corner",
+      "lower_right",
+      "lower_left"
+    ],
+    "aggregate": "arithmetic_mean_of_left_and_right_ear"
+  },
+  "mouth": {
+    "upper_lip_center": 13,
+    "lower_lip_center": 14,
+    "left_corner": 61,
+    "right_corner": 291,
+    "mor_definition": "lip_center_distance_divided_by_corner_distance"
+  },
+  "head_pose": {
+    "landmark_order": ["nose_tip", "chin", "left_eye_outer", "right_eye_outer", "left_mouth", "right_mouth"],
+    "landmark_indices": [1, 152, 33, 263, 61, 291],
+    "face_model_points": [
+      [0.0, 0.0, 0.0],
+      [0.0, 63.6, 12.5],
+      [-43.3, -32.7, 26.0],
+      [43.3, -32.7, 26.0],
+      [-28.9, 28.9, 24.1],
+      [28.9, 28.9, 24.1]
+    ],
+    "camera_coordinates": {
+      "x": "right",
+      "y": "down",
+      "z": "forward"
+    },
+    "camera_intrinsics": {
+      "focal_length_pixels": "analysis_image_width",
+      "principal_point": "analysis_image_center",
+      "distortion_coefficients": "zero"
+    },
+    "euler_decomposition": {
+      "pitch": "atan2(r21,r22)",
+      "yaw": "atan2(-r20,sqrt(r00^2+r10^2))",
+      "roll": "atan2(r10,r00)",
+      "unit": "degrees",
+      "canonical_interval": "[-180,180)"
+    },
+    "forward_reference_deg": {
+      "yaw": 0.0,
+      "pitch": 0.0,
+      "roll": 0.0
+    }
+  }
+}

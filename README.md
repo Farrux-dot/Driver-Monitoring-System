@@ -4,11 +4,12 @@ An educational computer-vision prototype for observing driver-facing video and f
 
 ## Android status
 
-Android Milestone 1 provides a minimal Kotlin and Jetpack Compose project in
-`android/`. It verifies the toolchain only; camera capture, MediaPipe, driver
-monitoring, risk decisions, alerts, and logging are not implemented on Android
-yet. See `docs/android_toolchain.md` for the local setup and verification
-commands.
+Android Milestone 1 provides a verified Kotlin and Jetpack Compose toolchain.
+Milestone 2 adds the pure Kotlin `android/dms-core` module plus versioned shared
+behavior, landmark, logging, and golden time-series contracts under `shared/`.
+CameraX, MediaPipe, driver monitoring, alerts, and Android session logging are
+not implemented yet. See `docs/android_toolchain.md` and
+`docs/android_contracts.md` for the current foundation.
 
 ## Phase 1 status
 

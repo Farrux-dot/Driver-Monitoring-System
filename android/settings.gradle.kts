@@ -15,4 +15,5 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "DriverMonitoringSystem"
+include(":dms-core")
 include(":app")

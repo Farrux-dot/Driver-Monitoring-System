@@ -1,0 +1,96 @@
+{
+  "contract_version": "1.0.0",
+  "fixture_id": "eye_blink_then_prolonged_closure_v1",
+  "fixture_type": "eye_closure",
+  "description": "One valid blink followed by a prolonged closure and landmark loss.",
+  "samples": [
+    {
+      "timestamp_s": 0.0,
+      "input": { "average_ear": 0.3 },
+      "expected": {
+        "eye_state": "open",
+        "eye_closure_duration_s": 0.0,
+        "blink_count": 0,
+        "last_blink_duration_s": null,
+        "prolonged_eye_closure": false
+      }
+    },
+    {
+      "timestamp_s": 0.1,
+      "input": { "average_ear": 0.18 },
+      "expected": {
+        "eye_state": "closed",
+        "eye_closure_duration_s": 0.0,
+        "blink_count": 0,
+        "last_blink_duration_s": null,
+        "prolonged_eye_closure": false
+      }
+    },
+    {
+      "timestamp_s": 0.2,
+      "input": { "average_ear": 0.18 },
+      "expected": {
+        "eye_state": "closed",
+        "eye_closure_duration_s": 0.1,
+        "blink_count": 0,
+        "last_blink_duration_s": null,
+        "prolonged_eye_closure": false
+      }
+    },
+    {
+      "timestamp_s": 0.3,
+      "input": { "average_ear": 0.3 },
+      "expected": {
+        "eye_state": "open",
+        "eye_closure_duration_s": 0.0,
+        "blink_count": 1,
+        "last_blink_duration_s": 0.2,
+        "prolonged_eye_closure": false
+      }
+    },
+    {
+      "timestamp_s": 1.0,
+      "input": { "average_ear": 0.18 },
+      "expected": {
+        "eye_state": "closed",
+        "eye_closure_duration_s": 0.0,
+        "blink_count": 1,
+        "last_blink_duration_s": 0.2,
+        "prolonged_eye_closure": false
+      }
+    },
+    {
+      "timestamp_s": 1.8,
+      "input": { "average_ear": 0.18 },
+      "expected": {
+        "eye_state": "closed",
+        "eye_closure_duration_s": 0.8,
+        "blink_count": 1,
+        "last_blink_duration_s": 0.2,
+        "prolonged_eye_closure": true
+      }
+    },
+    {
+      "timestamp_s": 2.0,
+      "input": { "average_ear": 0.3 },
+      "expected": {
+        "eye_state": "open",
+        "eye_closure_duration_s": 0.0,
+        "blink_count": 1,
+        "last_blink_duration_s": 0.2,
+        "prolonged_eye_closure": false
+      }
+    },
+    {
+      "timestamp_s": 3.0,
+      "input": { "average_ear": null },
+      "expected": {
+        "eye_state": "unknown",
+        "eye_closure_duration_s": 0.0,
+        "blink_count": 1,
+        "last_blink_duration_s": 0.2,
+        "prolonged_eye_closure": false
+      }
+    }
+  ]
+}
