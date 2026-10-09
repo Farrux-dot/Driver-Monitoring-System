@@ -6,10 +6,10 @@ import org.junit.Test
 
 class FoundationStatusTest {
     @Test
-    fun milestoneOneDoesNotClaimMonitoringIsImplemented() {
+    fun milestoneThreeDoesNotClaimMonitoringIsImplemented() {
         val status = foundationStatus()
 
-        assertEquals("Android Milestone 1", status.milestone)
-        assertTrue(status.detail.contains("camera and monitoring are not implemented"))
+        assertEquals("Android Milestone 3", status.milestone)
+        assertTrue(status.detail.contains("driver monitoring is not active"))
     }
 }

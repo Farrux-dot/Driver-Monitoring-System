@@ -1,64 +1,238 @@
 package com.example.dms
 
+import android.Manifest
+import android.content.pm.PackageManager
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.camera.view.PreviewView
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.LifecycleOwner
+import com.example.dms.camera.CameraPreviewController
+import com.example.dms.camera.CameraPreviewState
+import com.example.dms.camera.CameraPreviewStatus
+import java.util.Locale
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            DmsFoundationApp()
+            DmsCameraApp(lifecycleOwner = this)
         }
     }
 }
 
 @Composable
-fun DmsFoundationApp() {
-    val status = foundationStatus()
+internal fun DmsCameraApp(lifecycleOwner: LifecycleOwner) {
+    val context = LocalContext.current
+    var cameraPermissionGranted by remember {
+        mutableStateOf(
+            ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) ==
+                PackageManager.PERMISSION_GRANTED,
+        )
+    }
+    val permissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission(),
+        onResult = { cameraPermissionGranted = it },
+    )
+
+    DisposableEffect(lifecycleOwner, context) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                cameraPermissionGranted =
+                    ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) ==
+                    PackageManager.PERMISSION_GRANTED
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    LaunchedEffect(Unit) {
+        if (!cameraPermissionGranted) {
+            permissionLauncher.launch(Manifest.permission.CAMERA)
+        }
+    }
 
     MaterialTheme {
         Surface(modifier = Modifier.fillMaxSize()) {
-            Column(
-                modifier = Modifier.padding(24.dp),
-                verticalArrangement = Arrangement.Center,
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Text(
-                    text = status.title,
-                    style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.Bold,
-                )
-                Text(
-                    text = status.milestone,
-                    modifier = Modifier.padding(top = 12.dp),
-                    style = MaterialTheme.typography.titleMedium,
-                )
-                Text(
-                    text = status.detail,
-                    modifier = Modifier.padding(top = 8.dp),
-                    style = MaterialTheme.typography.bodyLarge,
+            if (cameraPermissionGranted) {
+                CameraPreviewScreen(lifecycleOwner = lifecycleOwner)
+            } else {
+                CameraPermissionRequired(
+                    onRequestPermission = {
+                        permissionLauncher.launch(Manifest.permission.CAMERA)
+                    },
                 )
             }
         }
     }
 }
 
+@Composable
+private fun CameraPreviewScreen(lifecycleOwner: LifecycleOwner) {
+    val context = LocalContext.current
+    val previewView = remember(context) {
+        PreviewView(context).apply {
+            implementationMode = PreviewView.ImplementationMode.COMPATIBLE
+            scaleType = PreviewView.ScaleType.FILL_CENTER
+        }
+    }
+    var cameraState by remember { mutableStateOf(CameraPreviewState()) }
+    val cameraController = remember(previewView, lifecycleOwner) {
+        CameraPreviewController(
+            context = context,
+            lifecycleOwner = lifecycleOwner,
+            previewView = previewView,
+            onStateChanged = { cameraState = it },
+        )
+    }
+
+    DisposableEffect(cameraController) {
+        cameraController.start()
+        onDispose { cameraController.close() }
+    }
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        AndroidView(
+            factory = { previewView },
+            modifier = Modifier.fillMaxSize(),
+        )
+        CameraStatusOverlay(
+            state = cameraState,
+            modifier = Modifier
+                .align(Alignment.TopStart)
+                .fillMaxWidth()
+                .padding(12.dp),
+        )
+    }
+}
+
+@Composable
+private fun CameraStatusOverlay(
+    state: CameraPreviewState,
+    modifier: Modifier = Modifier,
+) {
+    val status = foundationStatus()
+    val statusText = when (state.status) {
+        CameraPreviewStatus.STARTING -> "Starting front camera…"
+        CameraPreviewStatus.ACTIVE -> "Front camera active"
+        CameraPreviewStatus.ERROR -> state.errorMessage ?: "Camera unavailable"
+    }
+
+    Column(
+        modifier = modifier
+            .background(
+                color = Color.Black.copy(alpha = 0.68f),
+                shape = RoundedCornerShape(12.dp),
+            )
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(3.dp),
+    ) {
+        Text(
+            text = status.title,
+            color = Color.White,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+        )
+        Text(
+            text = statusText,
+            color = if (state.status == CameraPreviewStatus.ERROR) {
+                MaterialTheme.colorScheme.errorContainer
+            } else {
+                Color.White
+            },
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        Text(
+            text = String.format(
+                Locale.US,
+                "Capture %.1f FPS | Analyzed %.1f FPS",
+                state.captureFps,
+                state.analyzedFps,
+            ),
+            color = Color.White,
+            style = MaterialTheme.typography.bodySmall,
+        )
+        Text(
+            text = "Frame ${state.frameWidth}×${state.frameHeight} | " +
+                "Rotation ${state.rotationDegrees}° | " +
+                String.format(Locale.US, "Analyzer %.2f ms", state.analysisLatencyMs),
+            color = Color.White,
+            style = MaterialTheme.typography.bodySmall,
+        )
+        Text(
+            text = status.detail,
+            color = Color.White.copy(alpha = 0.8f),
+            style = MaterialTheme.typography.labelSmall,
+        )
+    }
+}
+
+@Composable
+private fun CameraPermissionRequired(onRequestPermission: () -> Unit) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(32.dp),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(
+            text = "Camera permission required",
+            style = MaterialTheme.typography.headlineSmall,
+            fontWeight = FontWeight.Bold,
+        )
+        Text(
+            text = "The front camera is used only for this on-device preview. " +
+                "This milestone does not upload or store video.",
+            modifier = Modifier.padding(top = 12.dp),
+            style = MaterialTheme.typography.bodyLarge,
+        )
+        Button(
+            onClick = onRequestPermission,
+            modifier = Modifier.padding(top = 20.dp),
+        ) {
+            Text("Allow camera")
+        }
+    }
+}
+
 @Preview(showBackground = true)
 @Composable
-private fun DmsFoundationPreview() {
-    DmsFoundationApp()
+private fun CameraPermissionPreview() {
+    MaterialTheme {
+        CameraPermissionRequired(onRequestPermission = {})
+    }
 }
