@@ -2,12 +2,12 @@ package com.example.dms.vision
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.Matrix
 import android.os.SystemClock
 import androidx.camera.core.ImageProxy
 import com.google.mediapipe.framework.image.BitmapImageBuilder
 import com.google.mediapipe.tasks.core.BaseOptions
 import com.google.mediapipe.tasks.core.Delegate
-import com.google.mediapipe.tasks.vision.core.ImageProcessingOptions
 import com.google.mediapipe.tasks.vision.core.RunningMode
 import com.google.mediapipe.tasks.vision.facelandmarker.FaceLandmarker
 import java.nio.ByteBuffer
@@ -40,16 +40,13 @@ internal class FaceLandmarkerProcessor(
         val landmarker = faceLandmarker ?: createFaceLandmarker().also {
             faceLandmarker = it
         }
-        val bitmap = copyToBitmap(image)
+        val bitmap = copyToUprightBitmap(image)
         val mpImage = BitmapImageBuilder(bitmap).build()
-        val imageOptions = ImageProcessingOptions.builder()
-            .setRotationDegrees(image.imageInfo.rotationDegrees)
-            .build()
         val timestampMs = image.imageInfo.timestamp / NANOS_PER_MILLISECOND
         val startedAtNanos = SystemClock.elapsedRealtimeNanos()
 
         return try {
-            val result = landmarker.detectForVideo(mpImage, imageOptions, timestampMs)
+            val result = landmarker.detectForVideo(mpImage, timestampMs)
             val landmarks = result.faceLandmarks()
                 .firstOrNull()
                 .orEmpty()
@@ -68,6 +65,37 @@ internal class FaceLandmarkerProcessor(
             )
         } finally {
             mpImage.close()
+        }
+    }
+
+    /**
+     * Materializes CameraX rotation before inference.
+     *
+     * MediaPipe returns landmarks in the unrotated input-image coordinate
+     * system even when rotation is supplied as processing metadata. Rotating
+     * the pixels makes that output genuinely upright. The image remains
+     * unmirrored; CameraX applies front-camera mirroring only to the overlay.
+     */
+    private fun copyToUprightBitmap(image: ImageProxy): Bitmap {
+        val source = copyToBitmap(image)
+        val rotationDegrees = image.imageInfo.rotationDegrees
+        if (rotationDegrees == 0) return source
+
+        val rotation = Matrix().apply {
+            postRotate(rotationDegrees.toFloat())
+        }
+        return try {
+            Bitmap.createBitmap(
+                source,
+                0,
+                0,
+                source.width,
+                source.height,
+                rotation,
+                true,
+            )
+        } finally {
+            source.recycle()
         }
     }
 

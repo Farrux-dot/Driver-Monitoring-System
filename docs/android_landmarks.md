@@ -41,9 +41,12 @@ These are model acceptance thresholds, not DMS alert thresholds.
 
 ## Coordinate contract
 
-MediaPipe receives the CameraX rotation through `ImageProcessingOptions`, so its
-normalized output corresponds to the upright analysis image. The stored
-analysis coordinates are not horizontally mirrored:
+CameraX's rotation is physically applied to a temporary inference bitmap before
+it enters MediaPipe. This is intentional: Face Landmarker returns coordinates
+in the unrotated input-image coordinate system even if rotation is supplied as
+processing metadata. Materializing the rotation makes the model's normalized
+output genuinely correspond to the upright analysis image. The stored analysis
+coordinates are not horizontally mirrored:
 
 - x increases to the right
 - y increases downward
@@ -56,9 +59,12 @@ upright analysis pixels, then CameraX's `ImageProxyTransformFactory`,
 `CoordinateTransform`, and `PreviewView.outputTransform` map them onto the
 actual preview. That transform accounts for the device-specific crop,
 rotation, scaling, and front-camera mirroring. It replaces the original manual
-`FILL_CENTER` approximation, which visibly displaced the mesh on the physical
-device. Analysis coordinates remain unmirrored so future anatomical left/right
-eye calculations stay consistent with `shared/contracts/landmarks-v1.json`.
+`FILL_CENTER` approximation. A follow-up physical-device defect also exposed
+that rotation metadata alone did not rotate Face Landmarker result coordinates;
+the inference bitmap is now rotated first rather than stretching raw 960×720
+coordinates into an upright 720×960 frame. Analysis coordinates remain
+unmirrored so future anatomical left/right eye calculations stay consistent
+with `shared/contracts/landmarks-v1.json`.
 
 ## Pinned dependencies and model
 
