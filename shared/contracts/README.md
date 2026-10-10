@@ -18,6 +18,9 @@ diagnosis.
   and observation examples consumed by Python and Kotlin tests. The same
   `facial_feature_geometry_v1.json` cases execute the Desktop and Android EAR
   and MOR formulas independently.
+  `eye_closure_timeline_v1.json`, `yawn_timeline_v1.json`, and
+  `perclos_timeline_v1.json` execute the Desktop and Android temporal rules
+  independently against identical elapsed-time samples.
 
 ## Time and null rules
 

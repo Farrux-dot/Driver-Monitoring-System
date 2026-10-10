@@ -233,21 +233,51 @@ private fun CameraStatusOverlay(
         )
         Text(
             text = state.featureMetrics?.eyes?.let { eyes ->
+                val temporal = state.temporalObservation?.eye
                 String.format(
                     Locale.US,
-                    "EAR: %.3f (L %.3f | R %.3f)",
+                    "Eyes: %s | EAR %.3f | Closed %.2fs | Blinks %d",
+                    temporal?.eyeState?.name?.lowercase() ?: "unknown",
                     eyes.averageEar,
-                    eyes.leftEar,
-                    eyes.rightEar,
+                    temporal?.eyeClosureDurationSeconds ?: 0.0,
+                    temporal?.blinkCount ?: 0,
                 )
-            } ?: "EAR: unavailable",
+            } ?: "Eyes: unknown | EAR unavailable",
             color = Color.White,
             style = MaterialTheme.typography.bodySmall,
         )
         Text(
             text = state.featureMetrics?.mouth?.let { mouth ->
-                String.format(Locale.US, "MOR: %.3f", mouth.openingRatio)
-            } ?: "MOR: unavailable",
+                val temporal = state.temporalObservation?.yawn
+                String.format(
+                    Locale.US,
+                    "Mouth: %s | MOR %.3f | Open %.2fs | Yawns %d",
+                    temporal?.mouthState?.name?.lowercase() ?: "unknown",
+                    mouth.openingRatio,
+                    temporal?.mouthOpenDurationSeconds ?: 0.0,
+                    temporal?.yawnCount ?: 0,
+                )
+            } ?: "Mouth: unknown | MOR unavailable",
+            color = Color.White,
+            style = MaterialTheme.typography.bodySmall,
+        )
+        Text(
+            text = state.temporalObservation?.perclos?.let { observation ->
+                observation.perclos?.let { value ->
+                    String.format(
+                        Locale.US,
+                        "PERCLOS %.2f | Observed %.1fs | Coverage %.0f%%",
+                        value,
+                        observation.observedSeconds,
+                        observation.coverage * 100.0,
+                    )
+                } ?: String.format(
+                    Locale.US,
+                    "PERCLOS collecting | Observed %.1f/%.1fs",
+                    observation.observedSeconds,
+                    observation.minimumRequiredObservedSeconds,
+                )
+            } ?: "PERCLOS unavailable",
             color = Color.White,
             style = MaterialTheme.typography.bodySmall,
         )

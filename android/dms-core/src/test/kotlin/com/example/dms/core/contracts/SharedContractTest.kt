@@ -38,13 +38,18 @@ class SharedContractTest {
     }
 
     @Test
-    fun bothGoldenTimeSeriesFixturesAreSharedTestResources() {
+    fun goldenTimeSeriesFixturesAreSharedTestResources() {
         val fixtures = listOf(
             "fixtures/eye_closure_timeline_v1.json",
             "fixtures/attention_timeline_v1.json",
+            "fixtures/yawn_timeline_v1.json",
+            "fixtures/perclos_timeline_v1.json",
         ).map { json.decodeFromString<TimeSeriesFixtureV1>(resource(it)) }
 
-        assertEquals(setOf("eye_closure", "attention"), fixtures.map { it.fixtureType }.toSet())
+        assertEquals(
+            setOf("eye_closure", "attention", "yawn", "perclos"),
+            fixtures.map { it.fixtureType }.toSet(),
+        )
         fixtures.forEach { fixture ->
             assertEquals(DMS_CONTRACT_VERSION, fixture.contractVersion)
             assertTrue(fixture.samples.isNotEmpty())

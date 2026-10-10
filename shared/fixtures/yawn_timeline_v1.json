@@ -1,0 +1,15 @@
+{
+  "contract_version": "1.0.0",
+  "fixture_id": "brief_opening_then_sustained_yawn_v1",
+  "fixture_type": "yawn",
+  "description": "A brief mouth opening, a sustained opening, and landmark loss.",
+  "samples": [
+    {"timestamp_s": 0.0, "input": {"mor": 0.10}, "expected": {"mouth_state": "closed", "mouth_open_duration_s": 0.0, "yawn_count": 0, "last_yawn_duration_s": null, "sustained_yawn_observed": false}},
+    {"timestamp_s": 1.0, "input": {"mor": 0.50}, "expected": {"mouth_state": "open", "mouth_open_duration_s": 0.0, "yawn_count": 0, "last_yawn_duration_s": null, "sustained_yawn_observed": false}},
+    {"timestamp_s": 1.5, "input": {"mor": 0.10}, "expected": {"mouth_state": "closed", "mouth_open_duration_s": 0.0, "yawn_count": 0, "last_yawn_duration_s": null, "sustained_yawn_observed": false}},
+    {"timestamp_s": 2.0, "input": {"mor": 0.50}, "expected": {"mouth_state": "open", "mouth_open_duration_s": 0.0, "yawn_count": 0, "last_yawn_duration_s": null, "sustained_yawn_observed": false}},
+    {"timestamp_s": 3.6, "input": {"mor": 0.50}, "expected": {"mouth_state": "open", "mouth_open_duration_s": 1.6, "yawn_count": 0, "last_yawn_duration_s": null, "sustained_yawn_observed": true}},
+    {"timestamp_s": 3.8, "input": {"mor": 0.10}, "expected": {"mouth_state": "closed", "mouth_open_duration_s": 0.0, "yawn_count": 1, "last_yawn_duration_s": 1.8, "sustained_yawn_observed": false}},
+    {"timestamp_s": 4.0, "input": {"mor": null}, "expected": {"mouth_state": "unknown", "mouth_open_duration_s": 0.0, "yawn_count": 1, "last_yawn_duration_s": 1.8, "sustained_yawn_observed": false}}
+  ]
+}

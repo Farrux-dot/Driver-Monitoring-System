@@ -16,6 +16,7 @@ from dms.alerts.manager import AlertLevel
 from dms.features.eye_analysis import (
     LEFT_EYE_INDICES,
     RIGHT_EYE_INDICES,
+    EyeClosureStatus,
     EyeClosureTracker,
     EyeState,
 )
@@ -26,9 +27,10 @@ from dms.features.mouth_analysis import (
     RIGHT_MOUTH_CORNER_INDEX,
     UPPER_LIP_CENTER_INDEX,
     MouthState,
+    YawnTracker,
 )
 from dms.monitoring.distraction import AttentionState, DistractionTracker
-from dms.monitoring.drowsiness import DrowsinessState
+from dms.monitoring.drowsiness import DrowsinessMonitor, DrowsinessState
 from dms.monitoring.risk_engine import RiskLevel
 
 
@@ -189,6 +191,56 @@ def test_eye_timeline_matches_desktop_tracker() -> None:
         else:
             assert actual.last_blink_duration_seconds == pytest.approx(expected["last_blink_duration_s"])
         assert actual.prolonged_eye_closure is expected["prolonged_eye_closure"]
+
+
+def test_yawn_timeline_matches_desktop_tracker() -> None:
+    behavior = _json(CONTRACTS / "behavior-v1.json")["mouth"]
+    fixture = _json(FIXTURES / "yawn_timeline_v1.json")
+    tracker = YawnTracker(
+        opening_ratio_threshold=behavior["open_mor_threshold"],
+        minimum_yawn_duration_seconds=behavior["minimum_yawn_duration_s"],
+    )
+
+    for sample in fixture["samples"]:
+        actual = tracker.update(sample["input"]["mor"], sample["timestamp_s"])
+        expected = sample["expected"]
+        assert actual.mouth_state.value == expected["mouth_state"]
+        assert actual.mouth_open_duration_seconds == pytest.approx(expected["mouth_open_duration_s"])
+        assert actual.yawn_count == expected["yawn_count"]
+        if expected["last_yawn_duration_s"] is None:
+            assert actual.last_yawn_duration_seconds is None
+        else:
+            assert actual.last_yawn_duration_seconds == pytest.approx(expected["last_yawn_duration_s"])
+        assert actual.sustained_yawn_observed is expected["sustained_yawn_observed"]
+
+
+def test_perclos_timeline_matches_desktop_monitor() -> None:
+    behavior = _json(CONTRACTS / "behavior-v1.json")["drowsiness"]
+    fixture = _json(FIXTURES / "perclos_timeline_v1.json")
+    monitor = DrowsinessMonitor(
+        perclos_window_seconds=behavior["perclos_window_s"],
+        minimum_observed_seconds=behavior["minimum_observed_s"],
+    )
+    for sample in fixture["samples"]:
+        timestamp = sample["timestamp_s"]
+        eye_state = EyeState(sample["input"]["eye_state"])
+        status = EyeClosureStatus(
+            eye_state=eye_state,
+            eye_closure_duration_seconds=0.0,
+            blink_count=0,
+            last_blink_duration_seconds=None,
+            prolonged_eye_closure=False,
+        )
+        actual = monitor.update(status, timestamp)
+        expected = sample["expected"]
+        if expected["perclos"] is None:
+            assert actual.perclos is None
+        else:
+            assert actual.perclos == pytest.approx(expected["perclos"])
+        assert actual.observed_seconds == pytest.approx(expected["observed_s"])
+        assert actual.coverage == pytest.approx(expected["coverage"])
+        actual_closed = 0.0 if actual.perclos is None else actual.perclos * actual.observed_seconds
+        assert actual_closed == pytest.approx(expected["closed_s"])
 
 
 def test_attention_timeline_matches_desktop_tracker() -> None:

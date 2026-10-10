@@ -20,9 +20,13 @@ import androidx.camera.view.transform.OutputTransform
 import androidx.core.content.ContextCompat
 import androidx.core.view.doOnLayout
 import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import com.example.dms.core.features.FacialFeatureMetrics
 import com.example.dms.core.features.NormalizedLandmark
 import com.example.dms.core.features.measureFacialFeatures
+import com.example.dms.core.monitoring.DriverTemporalMonitor
+import com.example.dms.core.monitoring.DriverTemporalObservation
 import com.example.dms.vision.FaceLandmarkDetection
 import com.example.dms.vision.FaceLandmarkerProcessor
 import com.example.dms.vision.PreviewPoint
@@ -51,6 +55,7 @@ internal data class CameraPreviewState(
     val landmarks: List<NormalizedLandmark> = emptyList(),
     val previewLandmarks: List<PreviewPoint> = emptyList(),
     val featureMetrics: FacialFeatureMetrics? = null,
+    val temporalObservation: DriverTemporalObservation? = null,
     val featureError: String? = null,
     val landmarkInferenceLatencyMs: Double? = null,
     val landmarkError: String? = null,
@@ -80,6 +85,19 @@ internal class CameraPreviewController(
     private val captureFpsEstimator = FrameRateEstimator()
     private val analyzedFpsEstimator = FrameRateEstimator()
     private val faceLandmarkerProcessor = FaceLandmarkerProcessor(appContext)
+    private val temporalMonitor = DriverTemporalMonitor()
+    private val lifecycleObserver = LifecycleEventObserver { _, event ->
+        if (event == Lifecycle.Event.ON_STOP && !closed.get()) {
+            val timestampSeconds = SystemClock.elapsedRealtimeNanos() / NANOS_PER_SECOND
+            analysisExecutor.execute {
+                temporalMonitor.update(
+                    averageEar = null,
+                    openingRatio = null,
+                    timestampSeconds = timestampSeconds,
+                )
+            }
+        }
+    }
     private val imageTransformFactory = ImageProxyTransformFactory().apply {
         setUsingRotationDegrees(true)
         // MediaPipe analyzes the complete buffer, so its coordinates are not
@@ -96,6 +114,10 @@ internal class CameraPreviewController(
     private var lastPublishedAtNanos = 0L
     private var lastLandmarkError: String? = null
     private var lastFeatureError: String? = null
+
+    init {
+        lifecycleOwner.lifecycle.addObserver(lifecycleObserver)
+    }
 
     fun start() {
         if (closed.get()) return
@@ -179,6 +201,7 @@ internal class CameraPreviewController(
         val captureFps = captureFpsEstimator.record(image.imageInfo.timestamp)
         var detection: FaceLandmarkDetection? = null
         var featureMetrics: FacialFeatureMetrics? = null
+        var temporalObservation: DriverTemporalObservation? = null
         var featureError: String? = null
         var landmarkError: String? = null
         var sourceTransform: OutputTransform? = null
@@ -215,6 +238,11 @@ internal class CameraPreviewController(
             }
         } finally {
             val analysisFinishedAt = SystemClock.elapsedRealtimeNanos()
+            temporalObservation = temporalMonitor.update(
+                averageEar = featureMetrics?.eyes?.averageEar,
+                openingRatio = featureMetrics?.mouth?.openingRatio,
+                timestampSeconds = analysisStartedAt / NANOS_PER_SECOND,
+            )
             val analyzedFps = analyzedFpsEstimator.record(analysisFinishedAt)
             val latencyMs = (analysisFinishedAt - analysisStartedAt) / NANOS_PER_MILLISECOND
             val rotationDegrees = image.imageInfo.rotationDegrees
@@ -242,6 +270,7 @@ internal class CameraPreviewController(
                     faceDetected = detection?.landmarks?.isNotEmpty() == true,
                     landmarks = detection?.landmarks.orEmpty(),
                     featureMetrics = featureMetrics,
+                    temporalObservation = temporalObservation,
                     featureError = featureError,
                     landmarkInferenceLatencyMs = detection?.inferenceLatencyMs,
                     landmarkError = landmarkError,
@@ -315,6 +344,7 @@ internal class CameraPreviewController(
     override fun close() {
         if (!closed.compareAndSet(false, true)) return
 
+        lifecycleOwner.lifecycle.removeObserver(lifecycleObserver)
         analysisUseCase?.clearAnalyzer()
         val preview = previewUseCase
         val analysis = analysisUseCase
@@ -331,6 +361,7 @@ internal class CameraPreviewController(
         const val TARGET_WIDTH = 1280
         const val TARGET_HEIGHT = 720
         const val NANOS_PER_MILLISECOND = 1_000_000.0
+        const val NANOS_PER_SECOND = 1_000_000_000.0
         const val UI_UPDATE_INTERVAL_NANOS = 66_666_667L
     }
 }

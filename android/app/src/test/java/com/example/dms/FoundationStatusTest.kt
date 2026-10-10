@@ -6,10 +6,10 @@ import org.junit.Test
 
 class FoundationStatusTest {
     @Test
-    fun milestoneFiveDoesNotClaimTemporalMonitoringIsImplemented() {
+    fun milestoneSixDoesNotClaimRiskAlertsAreImplemented() {
         val status = foundationStatus()
 
-        assertEquals("Android Milestone 5", status.milestone)
-        assertTrue(status.detail.contains("temporal driver monitoring is not active"))
+        assertEquals("Android Milestone 6", status.milestone)
+        assertTrue(status.detail.contains("no risk alerts yet"))
     }
 }

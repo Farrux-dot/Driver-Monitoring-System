@@ -1,0 +1,15 @@
+{
+  "contract_version": "1.0.0",
+  "fixture_id": "rolling_perclos_with_unknown_intervals_v1",
+  "fixture_type": "perclos",
+  "description": "Time-weighted PERCLOS excludes missing observations and prunes a 60-second rolling window.",
+  "samples": [
+    {"timestamp_s": 0.0, "input": {"eye_state": "open"}, "expected": {"perclos": null, "observed_s": 0.0, "closed_s": 0.0, "coverage": 0.0}},
+    {"timestamp_s": 15.0, "input": {"eye_state": "unknown"}, "expected": {"perclos": 0.0, "observed_s": 15.0, "closed_s": 0.0, "coverage": 0.25}},
+    {"timestamp_s": 30.0, "input": {"eye_state": "closed"}, "expected": {"perclos": 0.0, "observed_s": 15.0, "closed_s": 0.0, "coverage": 0.25}},
+    {"timestamp_s": 45.0, "input": {"eye_state": "closed"}, "expected": {"perclos": 0.5, "observed_s": 30.0, "closed_s": 15.0, "coverage": 0.5}},
+    {"timestamp_s": 60.0, "input": {"eye_state": "open"}, "expected": {"perclos": 0.6666666666666666, "observed_s": 45.0, "closed_s": 30.0, "coverage": 0.75}},
+    {"timestamp_s": 75.0, "input": {"eye_state": "unknown"}, "expected": {"perclos": 0.6666666666666666, "observed_s": 45.0, "closed_s": 30.0, "coverage": 0.75}},
+    {"timestamp_s": 90.0, "input": {"eye_state": "closed"}, "expected": {"perclos": 0.6666666666666666, "observed_s": 45.0, "closed_s": 30.0, "coverage": 0.75}}
+  ]
+}
