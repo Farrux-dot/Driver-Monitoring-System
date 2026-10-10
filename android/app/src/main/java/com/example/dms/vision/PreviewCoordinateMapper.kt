@@ -1,5 +1,7 @@
 package com.example.dms.vision
 
+import com.example.dms.core.features.NormalizedLandmark
+
 internal data class PreviewPoint(
     val x: Float,
     val y: Float,
@@ -10,7 +12,7 @@ internal data class PreviewPoint(
  * CameraX performs the later crop, rotation, and front-camera mirror transform.
  */
 internal fun normalizedLandmarksToPixelCoordinates(
-    landmarks: List<NormalizedLandmarkPoint>,
+    landmarks: List<NormalizedLandmark>,
     imageWidth: Int,
     imageHeight: Int,
 ): FloatArray {
@@ -19,8 +21,8 @@ internal fun normalizedLandmarksToPixelCoordinates(
     return FloatArray(landmarks.size * COORDINATES_PER_POINT).also { coordinates ->
         landmarks.forEachIndexed { index, landmark ->
             val coordinateIndex = index * COORDINATES_PER_POINT
-            coordinates[coordinateIndex] = landmark.x * imageWidth
-            coordinates[coordinateIndex + 1] = landmark.y * imageHeight
+            coordinates[coordinateIndex] = (landmark.x * imageWidth).toFloat()
+            coordinates[coordinateIndex + 1] = (landmark.y * imageHeight).toFloat()
         }
     }
 }

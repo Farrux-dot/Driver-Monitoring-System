@@ -12,11 +12,13 @@ permission handling, latest-frame analysis plumbing, and capture/analyzed FPS
 diagnostics. Milestone 4 adds pinned on-device MediaPipe Face Landmarker
 inference and a 478-point diagnostic overlay. Analysis coordinates remain
 upright and unmirrored, while a shared CameraX ViewPort and output transform
-align the rendered dots with the mirrored preview. EAR, MOR, PERCLOS, head
-pose, driver-state decisions, alerts, and Android session logging are not
+align the rendered dots with the mirrored preview. Milestone 5 adds pure Kotlin
+EAR and MOR geometry with shared Desktop/Android numerical parity fixtures and
+live on-device diagnostics. Temporal eye closure, blinking, yawning, PERCLOS,
+head pose, driver-state decisions, alerts, and Android session logging are not
 implemented yet. See `docs/android_toolchain.md`,
 `docs/android_contracts.md`, `docs/android_camerax.md`, and
-`docs/android_landmarks.md`.
+`docs/android_landmarks.md`, plus `docs/android_feature_metrics.md`.
 
 Open the `android` directory in Android Studio to run the Android app. The first
 launch requests camera permission; frames remain on the device and are neither

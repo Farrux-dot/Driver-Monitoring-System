@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import android.graphics.Matrix
 import android.os.SystemClock
 import androidx.camera.core.ImageProxy
+import com.example.dms.core.features.NormalizedLandmark
 import com.google.mediapipe.framework.image.BitmapImageBuilder
 import com.google.mediapipe.tasks.core.BaseOptions
 import com.google.mediapipe.tasks.core.Delegate
@@ -12,15 +13,8 @@ import com.google.mediapipe.tasks.vision.core.RunningMode
 import com.google.mediapipe.tasks.vision.facelandmarker.FaceLandmarker
 import java.nio.ByteBuffer
 
-/** One normalized MediaPipe point in upright, unmirrored analysis coordinates. */
-internal data class NormalizedLandmarkPoint(
-    val x: Float,
-    val y: Float,
-    val z: Float,
-)
-
 internal data class FaceLandmarkDetection(
-    val landmarks: List<NormalizedLandmarkPoint>,
+    val landmarks: List<NormalizedLandmark>,
     val inferenceLatencyMs: Double,
 )
 
@@ -51,10 +45,10 @@ internal class FaceLandmarkerProcessor(
                 .firstOrNull()
                 .orEmpty()
                 .map { point ->
-                    NormalizedLandmarkPoint(
-                        x = point.x(),
-                        y = point.y(),
-                        z = point.z(),
+                    NormalizedLandmark(
+                        x = point.x().toDouble(),
+                        y = point.y().toDouble(),
+                        z = point.z().toDouble(),
                     )
                 }
             FaceLandmarkDetection(

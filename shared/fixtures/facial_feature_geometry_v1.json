@@ -1,0 +1,63 @@
+{
+  "contract_version": "1.0.0",
+  "fixture_id": "facial_feature_geometry_v1",
+  "fixture_type": "facial_feature_geometry",
+  "description": "Deterministic normalized landmark geometries for Desktop and Android EAR/MOR parity.",
+  "minimum_landmark_count": 388,
+  "cases": [
+    {
+      "case_id": "symmetric_open_eyes_small_mouth_opening",
+      "landmarks": [
+        {"index": 13, "x": 0.45, "y": 0.60, "z": 0.0},
+        {"index": 14, "x": 0.45, "y": 0.70, "z": 0.0},
+        {"index": 33, "x": 0.10, "y": 0.20, "z": 0.0},
+        {"index": 61, "x": 0.30, "y": 0.65, "z": 0.0},
+        {"index": 133, "x": 0.30, "y": 0.20, "z": 0.0},
+        {"index": 144, "x": 0.15, "y": 0.25, "z": 0.0},
+        {"index": 153, "x": 0.25, "y": 0.25, "z": 0.0},
+        {"index": 158, "x": 0.25, "y": 0.15, "z": 0.0},
+        {"index": 160, "x": 0.15, "y": 0.15, "z": 0.0},
+        {"index": 263, "x": 0.80, "y": 0.20, "z": 0.0},
+        {"index": 291, "x": 0.70, "y": 0.65, "z": 0.0},
+        {"index": 362, "x": 0.60, "y": 0.20, "z": 0.0},
+        {"index": 373, "x": 0.75, "y": 0.25, "z": 0.0},
+        {"index": 380, "x": 0.65, "y": 0.25, "z": 0.0},
+        {"index": 385, "x": 0.65, "y": 0.15, "z": 0.0},
+        {"index": 387, "x": 0.75, "y": 0.15, "z": 0.0}
+      ],
+      "expected": {
+        "left_ear": 0.5,
+        "right_ear": 0.5,
+        "average_ear": 0.5,
+        "mor": 0.25
+      }
+    },
+    {
+      "case_id": "asymmetric_eye_opening_large_mouth_opening",
+      "landmarks": [
+        {"index": 13, "x": 0.45, "y": 0.55, "z": 0.0},
+        {"index": 14, "x": 0.45, "y": 0.75, "z": 0.0},
+        {"index": 33, "x": 0.10, "y": 0.20, "z": 0.0},
+        {"index": 61, "x": 0.30, "y": 0.65, "z": 0.0},
+        {"index": 133, "x": 0.30, "y": 0.20, "z": 0.0},
+        {"index": 144, "x": 0.15, "y": 0.225, "z": 0.0},
+        {"index": 153, "x": 0.25, "y": 0.225, "z": 0.0},
+        {"index": 158, "x": 0.25, "y": 0.175, "z": 0.0},
+        {"index": 160, "x": 0.15, "y": 0.175, "z": 0.0},
+        {"index": 263, "x": 0.80, "y": 0.20, "z": 0.0},
+        {"index": 291, "x": 0.70, "y": 0.65, "z": 0.0},
+        {"index": 362, "x": 0.60, "y": 0.20, "z": 0.0},
+        {"index": 373, "x": 0.75, "y": 0.24, "z": 0.0},
+        {"index": 380, "x": 0.65, "y": 0.24, "z": 0.0},
+        {"index": 385, "x": 0.65, "y": 0.16, "z": 0.0},
+        {"index": 387, "x": 0.75, "y": 0.16, "z": 0.0}
+      ],
+      "expected": {
+        "left_ear": 0.25,
+        "right_ear": 0.4,
+        "average_ear": 0.325,
+        "mor": 0.5
+      }
+    }
+  ]
+}

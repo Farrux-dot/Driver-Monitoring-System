@@ -1,7 +1,10 @@
 package com.example.dms.core.contracts
 
+import com.example.dms.core.features.FacialFeatureLandmarks
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.int
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
@@ -64,6 +67,33 @@ class SharedContractTest {
         assertEquals("pinned_for_android", model.getValue("status").jsonPrimitive.content)
         assertEquals("float16/1", model.getValue("version").jsonPrimitive.content)
         assertEquals("1.1.0", model.getValue("tasks_vision_version").jsonPrimitive.content)
+
+        val eyes = landmarks.getValue("eyes").jsonObject
+        assertEquals(
+            FacialFeatureLandmarks.LEFT_EYE,
+            eyes.getValue("anatomical_left").jsonArray.map { it.jsonPrimitive.int },
+        )
+        assertEquals(
+            FacialFeatureLandmarks.RIGHT_EYE,
+            eyes.getValue("anatomical_right").jsonArray.map { it.jsonPrimitive.int },
+        )
+        val mouth = landmarks.getValue("mouth").jsonObject
+        assertEquals(
+            FacialFeatureLandmarks.UPPER_LIP_CENTER,
+            mouth.getValue("upper_lip_center").jsonPrimitive.int,
+        )
+        assertEquals(
+            FacialFeatureLandmarks.LOWER_LIP_CENTER,
+            mouth.getValue("lower_lip_center").jsonPrimitive.int,
+        )
+        assertEquals(
+            FacialFeatureLandmarks.LEFT_MOUTH_CORNER,
+            mouth.getValue("left_corner").jsonPrimitive.int,
+        )
+        assertEquals(
+            FacialFeatureLandmarks.RIGHT_MOUTH_CORNER,
+            mouth.getValue("right_corner").jsonPrimitive.int,
+        )
     }
 
     private fun resource(path: String): String = requireNotNull(

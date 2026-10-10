@@ -20,9 +20,11 @@ import androidx.camera.view.transform.OutputTransform
 import androidx.core.content.ContextCompat
 import androidx.core.view.doOnLayout
 import androidx.lifecycle.LifecycleOwner
+import com.example.dms.core.features.FacialFeatureMetrics
+import com.example.dms.core.features.NormalizedLandmark
+import com.example.dms.core.features.measureFacialFeatures
 import com.example.dms.vision.FaceLandmarkDetection
 import com.example.dms.vision.FaceLandmarkerProcessor
-import com.example.dms.vision.NormalizedLandmarkPoint
 import com.example.dms.vision.PreviewPoint
 import com.example.dms.vision.normalizedLandmarksToPixelCoordinates
 import com.example.dms.vision.pixelCoordinatesToPreviewPoints
@@ -46,8 +48,10 @@ internal data class CameraPreviewState(
     val analysisLatencyMs: Double = 0.0,
     val framesAnalyzed: Long = 0,
     val faceDetected: Boolean = false,
-    val landmarks: List<NormalizedLandmarkPoint> = emptyList(),
+    val landmarks: List<NormalizedLandmark> = emptyList(),
     val previewLandmarks: List<PreviewPoint> = emptyList(),
+    val featureMetrics: FacialFeatureMetrics? = null,
+    val featureError: String? = null,
     val landmarkInferenceLatencyMs: Double? = null,
     val landmarkError: String? = null,
     val errorMessage: String? = null,
@@ -91,6 +95,7 @@ internal class CameraPreviewController(
     private var framesAnalyzed = 0L
     private var lastPublishedAtNanos = 0L
     private var lastLandmarkError: String? = null
+    private var lastFeatureError: String? = null
 
     fun start() {
         if (closed.get()) return
@@ -173,12 +178,31 @@ internal class CameraPreviewController(
         val analysisStartedAt = SystemClock.elapsedRealtimeNanos()
         val captureFps = captureFpsEstimator.record(image.imageInfo.timestamp)
         var detection: FaceLandmarkDetection? = null
+        var featureMetrics: FacialFeatureMetrics? = null
+        var featureError: String? = null
         var landmarkError: String? = null
         var sourceTransform: OutputTransform? = null
 
         try {
             sourceTransform = imageTransformFactory.getOutputTransform(image)
             detection = faceLandmarkerProcessor.detect(image)
+            if (detection.landmarks.isNotEmpty()) {
+                try {
+                    featureMetrics = measureFacialFeatures(detection.landmarks)
+                    if (lastFeatureError != null) {
+                        Log.i(TAG, "EAR/MOR feature extraction recovered")
+                    }
+                    lastFeatureError = null
+                } catch (error: IllegalArgumentException) {
+                    featureError = error.message ?: "EAR/MOR feature extraction failed"
+                    if (featureError != lastFeatureError) {
+                        Log.e(TAG, "EAR/MOR feature extraction failed", error)
+                        lastFeatureError = featureError
+                    }
+                }
+            } else {
+                lastFeatureError = null
+            }
             if (lastLandmarkError != null) {
                 Log.i(TAG, "Face Landmarker recovered")
             }
@@ -217,6 +241,8 @@ internal class CameraPreviewController(
                     framesAnalyzed = framesAnalyzed,
                     faceDetected = detection?.landmarks?.isNotEmpty() == true,
                     landmarks = detection?.landmarks.orEmpty(),
+                    featureMetrics = featureMetrics,
+                    featureError = featureError,
                     landmarkInferenceLatencyMs = detection?.inferenceLatencyMs,
                     landmarkError = landmarkError,
                 )

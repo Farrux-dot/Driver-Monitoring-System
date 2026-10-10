@@ -35,17 +35,22 @@ platform.
 
 ## Shared fixtures
 
-`eye_closure_timeline_v1.json` covers a valid blink, prolonged closure, reopening,
-and unavailable landmarks. `attention_timeline_v1.json` covers forward pose,
-the five-second looking-away boundary, recovery, the two-second face-absence
-boundary, and unavailable pose. `canonical_observation_v1.json` demonstrates
-all required observation fields and null handling. The session-start fixture
-locks identity, device, camera, and model metadata before logging is implemented.
+`facial_feature_geometry_v1.json` supplies deterministic landmark geometries
+and expected left/right/average EAR plus MOR values. Desktop Python and Android
+Kotlin execute their implementations against those same cases.
+`eye_closure_timeline_v1.json` covers a valid blink, prolonged closure,
+reopening, and unavailable landmarks. `attention_timeline_v1.json` covers
+forward pose, the five-second looking-away boundary, recovery, the two-second
+face-absence boundary, and unavailable pose. `canonical_observation_v1.json`
+demonstrates all required observation fields and null handling. The
+session-start fixture locks identity, device, camera, and model metadata before
+logging is implemented.
 
-Python tests execute the existing Desktop trackers against the timelines.
-Kotlin tests strictly deserialize the same resources and verify versioning and
-ordering. Later algorithm milestones will make Kotlin reproduce each expected
-sample numerically.
+Python tests execute the existing Desktop trackers against the timelines and
+the Desktop geometry functions against the facial-feature cases. Kotlin tests
+verify the same contracts and reproduce the EAR/MOR expected values
+numerically. Later temporal milestones will make Kotlin reproduce the timeline
+fixtures sample by sample.
 
 ## Compatibility decisions
 

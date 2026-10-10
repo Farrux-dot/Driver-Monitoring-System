@@ -1,5 +1,6 @@
 package com.example.dms.vision
 
+import com.example.dms.core.features.NormalizedLandmark
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -7,8 +8,8 @@ class PreviewCoordinateMapperTest {
     @Test
     fun convertsNormalizedLandmarksToUprightPixelsWithoutManualMirroring() {
         val landmarks = listOf(
-            NormalizedLandmarkPoint(x = 0.25f, y = 0.5f, z = -0.1f),
-            NormalizedLandmarkPoint(x = 0.75f, y = 0.2f, z = 0.1f),
+            NormalizedLandmark(x = 0.25, y = 0.5, z = -0.1),
+            NormalizedLandmark(x = 0.75, y = 0.2, z = 0.1),
         )
         val coordinates = normalizedLandmarksToPixelCoordinates(
             landmarks = landmarks,

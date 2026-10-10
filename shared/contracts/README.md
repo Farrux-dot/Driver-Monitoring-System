@@ -14,8 +14,10 @@ diagnosis.
   values, timing rules, and configuration version.
 - `landmarks-v1.json` pins landmark indices, geometry, analysis coordinates,
   the 3D face model, and Euler-angle convention.
-- `../fixtures/` contains deterministic time-series and observation examples
-  consumed by Python and Kotlin tests.
+- `../fixtures/` contains deterministic time-series, facial-feature geometry,
+  and observation examples consumed by Python and Kotlin tests. The same
+  `facial_feature_geometry_v1.json` cases execute the Desktop and Android EAR
+  and MOR formulas independently.
 
 ## Time and null rules
 

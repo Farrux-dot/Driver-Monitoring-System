@@ -231,6 +231,33 @@ private fun CameraStatusOverlay(
             color = Color.White,
             style = MaterialTheme.typography.bodySmall,
         )
+        Text(
+            text = state.featureMetrics?.eyes?.let { eyes ->
+                String.format(
+                    Locale.US,
+                    "EAR: %.3f (L %.3f | R %.3f)",
+                    eyes.averageEar,
+                    eyes.leftEar,
+                    eyes.rightEar,
+                )
+            } ?: "EAR: unavailable",
+            color = Color.White,
+            style = MaterialTheme.typography.bodySmall,
+        )
+        Text(
+            text = state.featureMetrics?.mouth?.let { mouth ->
+                String.format(Locale.US, "MOR: %.3f", mouth.openingRatio)
+            } ?: "MOR: unavailable",
+            color = Color.White,
+            style = MaterialTheme.typography.bodySmall,
+        )
+        state.featureError?.let { message ->
+            Text(
+                text = "Feature error: $message",
+                color = MaterialTheme.colorScheme.errorContainer,
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
         state.landmarkError?.let { message ->
             Text(
                 text = "Landmarker error: $message",
