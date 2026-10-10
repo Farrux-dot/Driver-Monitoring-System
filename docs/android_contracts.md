@@ -41,16 +41,19 @@ Kotlin execute their implementations against those same cases.
 `eye_closure_timeline_v1.json` covers a valid blink, prolonged closure,
 reopening, and unavailable landmarks. `attention_timeline_v1.json` covers
 forward pose, the five-second looking-away boundary, recovery, the two-second
-face-absence boundary, and unavailable pose. `canonical_observation_v1.json`
-demonstrates all required observation fields and null handling. The
-session-start fixture locks identity, device, camera, and model metadata before
-logging is implemented.
+face-absence boundary, and unavailable pose. `head_pose_projection_v1.json`
+contains known synthetic forward, yaw, pitch, and roll projections of the
+shared 3D face model. Both OpenCV implementations must recover those poses with
+the same Euler convention. `canonical_observation_v1.json` demonstrates all
+required observation fields and null handling. The session-start fixture locks
+identity, device, camera, and model metadata before logging is implemented.
 
 Python tests execute the existing Desktop trackers against the timelines and
 the Desktop geometry functions against the facial-feature cases. Kotlin tests
 verify the same contracts and reproduce the EAR/MOR expected values
-numerically. Later temporal milestones will make Kotlin reproduce the timeline
-fixtures sample by sample.
+numerically. Milestones 6 and 7 now execute the eye, yawn, PERCLOS, attention,
+and head-pose fixtures from pure Kotlin tests. The Android instrumentation suite
+also runs the head-pose fixture through native OpenCV on a physical device.
 
 ## Compatibility decisions
 

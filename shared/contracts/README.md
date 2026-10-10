@@ -21,6 +21,9 @@ diagnosis.
   `eye_closure_timeline_v1.json`, `yawn_timeline_v1.json`, and
   `perclos_timeline_v1.json` execute the Desktop and Android temporal rules
   independently against identical elapsed-time samples.
+  `head_pose_projection_v1.json` projects the shared 3D face model into known
+  synthetic poses so Desktop OpenCV and Android OpenCV must recover the same
+  forward, yaw, pitch, and roll conventions.
 
 ## Time and null rules
 

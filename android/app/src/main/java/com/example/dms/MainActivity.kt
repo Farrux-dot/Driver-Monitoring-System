@@ -281,9 +281,42 @@ private fun CameraStatusOverlay(
             color = Color.White,
             style = MaterialTheme.typography.bodySmall,
         )
+        Text(
+            text = state.headPose?.let { pose ->
+                String.format(
+                    Locale.US,
+                    "Head: yaw %+.1f° | pitch %+.1f° | roll %+.1f°",
+                    pose.yawDegrees,
+                    pose.pitchDegrees,
+                    pose.rollDegrees,
+                )
+            } ?: "Head pose: unavailable",
+            color = Color.White,
+            style = MaterialTheme.typography.bodySmall,
+        )
+        Text(
+            text = state.distractionObservation?.let { observation ->
+                String.format(
+                    Locale.US,
+                    "Attention: %s | Away %.1fs | Face absent %.1fs",
+                    observation.attentionState.name.lowercase(),
+                    observation.lookingAwayDurationSeconds,
+                    observation.faceAbsentDurationSeconds,
+                )
+            } ?: "Attention: unavailable",
+            color = Color.White,
+            style = MaterialTheme.typography.bodySmall,
+        )
         state.featureError?.let { message ->
             Text(
                 text = "Feature error: $message",
+                color = MaterialTheme.colorScheme.errorContainer,
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
+        state.headPoseError?.let { message ->
+            Text(
+                text = "Head-pose error: $message",
                 color = MaterialTheme.colorScheme.errorContainer,
                 style = MaterialTheme.typography.bodySmall,
             )

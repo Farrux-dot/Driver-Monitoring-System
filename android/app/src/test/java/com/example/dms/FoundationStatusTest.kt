@@ -6,10 +6,10 @@ import org.junit.Test
 
 class FoundationStatusTest {
     @Test
-    fun milestoneSixDoesNotClaimRiskAlertsAreImplemented() {
+    fun milestoneSevenDoesNotClaimRiskAlertsAreImplemented() {
         val status = foundationStatus()
 
-        assertEquals("Android Milestone 6", status.milestone)
+        assertEquals("Android Milestone 7", status.milestone)
         assertTrue(status.detail.contains("no risk alerts yet"))
     }
 }

@@ -1,8 +1,10 @@
 package com.example.dms.core.contracts
 
 import com.example.dms.core.features.FacialFeatureLandmarks
+import com.example.dms.core.features.HeadPoseGeometry
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.double
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -99,6 +101,23 @@ class SharedContractTest {
             FacialFeatureLandmarks.RIGHT_MOUTH_CORNER,
             mouth.getValue("right_corner").jsonPrimitive.int,
         )
+
+        val headPose = landmarks.getValue("head_pose").jsonObject
+        assertEquals(
+            HeadPoseGeometry.LANDMARK_INDICES,
+            headPose.getValue("landmark_indices").jsonArray.map { it.jsonPrimitive.int },
+        )
+        val expectedModelPoints = headPose.getValue("face_model_points").jsonArray.map { point ->
+            point.jsonArray.map { it.jsonPrimitive.double }
+        }
+        val actualModelPoints = HeadPoseGeometry.FACE_MODEL_POINTS.map { point ->
+            listOf(point.x, point.y, point.z)
+        }
+        assertEquals(expectedModelPoints, actualModelPoints)
+        val forward = headPose.getValue("forward_reference_deg").jsonObject
+        assertEquals(0.0, forward.getValue("yaw").jsonPrimitive.double, 0.0)
+        assertEquals(0.0, forward.getValue("pitch").jsonPrimitive.double, 0.0)
+        assertEquals(0.0, forward.getValue("roll").jsonPrimitive.double, 0.0)
     }
 
     private fun resource(path: String): String = requireNotNull(

@@ -23,12 +23,16 @@ import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import com.example.dms.core.features.FacialFeatureMetrics
+import com.example.dms.core.features.HeadPose
 import com.example.dms.core.features.NormalizedLandmark
 import com.example.dms.core.features.measureFacialFeatures
+import com.example.dms.core.monitoring.DistractionObservation
+import com.example.dms.core.monitoring.DistractionTracker
 import com.example.dms.core.monitoring.DriverTemporalMonitor
 import com.example.dms.core.monitoring.DriverTemporalObservation
 import com.example.dms.vision.FaceLandmarkDetection
 import com.example.dms.vision.FaceLandmarkerProcessor
+import com.example.dms.vision.OpenCvHeadPoseEstimator
 import com.example.dms.vision.PreviewPoint
 import com.example.dms.vision.normalizedLandmarksToPixelCoordinates
 import com.example.dms.vision.pixelCoordinatesToPreviewPoints
@@ -56,7 +60,10 @@ internal data class CameraPreviewState(
     val previewLandmarks: List<PreviewPoint> = emptyList(),
     val featureMetrics: FacialFeatureMetrics? = null,
     val temporalObservation: DriverTemporalObservation? = null,
+    val headPose: HeadPose? = null,
+    val distractionObservation: DistractionObservation? = null,
     val featureError: String? = null,
+    val headPoseError: String? = null,
     val landmarkInferenceLatencyMs: Double? = null,
     val landmarkError: String? = null,
     val errorMessage: String? = null,
@@ -67,8 +74,8 @@ internal data class CameraPreviewState(
  *
  * Preview is rendered by [PreviewView]. Analysis runs on one background thread
  * with latest-frame backpressure so slow future inference cannot queue stale
- * images. MediaPipe produces diagnostic landmarks; DMS feature and risk
- * analysis remain deliberately out of scope.
+ * images. MediaPipe, feature extraction, and temporal observations run off the
+ * UI thread. Risk decisions and alerts remain deliberately out of scope.
  */
 @androidx.annotation.OptIn(markerClass = [TransformExperimental::class])
 internal class CameraPreviewController(
@@ -86,6 +93,7 @@ internal class CameraPreviewController(
     private val analyzedFpsEstimator = FrameRateEstimator()
     private val faceLandmarkerProcessor = FaceLandmarkerProcessor(appContext)
     private val temporalMonitor = DriverTemporalMonitor()
+    private val distractionTracker = DistractionTracker()
     private val lifecycleObserver = LifecycleEventObserver { _, event ->
         if (event == Lifecycle.Event.ON_STOP && !closed.get()) {
             val timestampSeconds = SystemClock.elapsedRealtimeNanos() / NANOS_PER_SECOND
@@ -95,6 +103,7 @@ internal class CameraPreviewController(
                     openingRatio = null,
                     timestampSeconds = timestampSeconds,
                 )
+                distractionTracker.markCameraUnavailable(timestampSeconds)
             }
         }
     }
@@ -114,6 +123,8 @@ internal class CameraPreviewController(
     private var lastPublishedAtNanos = 0L
     private var lastLandmarkError: String? = null
     private var lastFeatureError: String? = null
+    private var lastHeadPoseError: String? = null
+    private var headPoseEstimator: OpenCvHeadPoseEstimator? = null
 
     init {
         lifecycleOwner.lifecycle.addObserver(lifecycleObserver)
@@ -199,10 +210,19 @@ internal class CameraPreviewController(
     private fun analyzeFrame(image: ImageProxy) {
         val analysisStartedAt = SystemClock.elapsedRealtimeNanos()
         val captureFps = captureFpsEstimator.record(image.imageInfo.timestamp)
+        val rotationDegrees = image.imageInfo.rotationDegrees
+        val dimensions = orientedFrameDimensions(
+            width = image.width,
+            height = image.height,
+            rotationDegrees = rotationDegrees,
+        )
         var detection: FaceLandmarkDetection? = null
         var featureMetrics: FacialFeatureMetrics? = null
         var temporalObservation: DriverTemporalObservation? = null
+        var headPose: HeadPose? = null
+        var distractionObservation: DistractionObservation? = null
         var featureError: String? = null
+        var headPoseError: String? = null
         var landmarkError: String? = null
         var sourceTransform: OutputTransform? = null
 
@@ -223,8 +243,29 @@ internal class CameraPreviewController(
                         lastFeatureError = featureError
                     }
                 }
+                try {
+                    val estimator = headPoseEstimator ?: OpenCvHeadPoseEstimator().also {
+                        headPoseEstimator = it
+                    }
+                    headPose = estimator.estimate(
+                        landmarks = detection.landmarks,
+                        imageWidth = dimensions.width,
+                        imageHeight = dimensions.height,
+                    )
+                    if (lastHeadPoseError != null) {
+                        Log.i(TAG, "Head-pose estimation recovered")
+                    }
+                    lastHeadPoseError = null
+                } catch (error: RuntimeException) {
+                    headPoseError = error.message ?: "Head-pose estimation failed"
+                    if (headPoseError != lastHeadPoseError) {
+                        Log.e(TAG, "Head-pose estimation failed", error)
+                        lastHeadPoseError = headPoseError
+                    }
+                }
             } else {
                 lastFeatureError = null
+                lastHeadPoseError = null
             }
             if (lastLandmarkError != null) {
                 Log.i(TAG, "Face Landmarker recovered")
@@ -243,14 +284,13 @@ internal class CameraPreviewController(
                 openingRatio = featureMetrics?.mouth?.openingRatio,
                 timestampSeconds = analysisStartedAt / NANOS_PER_SECOND,
             )
+            distractionObservation = distractionTracker.update(
+                faceDetected = detection?.landmarks?.isNotEmpty() == true,
+                pose = headPose,
+                timestampSeconds = analysisStartedAt / NANOS_PER_SECOND,
+            )
             val analyzedFps = analyzedFpsEstimator.record(analysisFinishedAt)
             val latencyMs = (analysisFinishedAt - analysisStartedAt) / NANOS_PER_MILLISECOND
-            val rotationDegrees = image.imageInfo.rotationDegrees
-            val dimensions = orientedFrameDimensions(
-                width = image.width,
-                height = image.height,
-                rotationDegrees = rotationDegrees,
-            )
             framesAnalyzed += 1
 
             // ImageProxy must always close, including after future inference errors.
@@ -271,7 +311,10 @@ internal class CameraPreviewController(
                     landmarks = detection?.landmarks.orEmpty(),
                     featureMetrics = featureMetrics,
                     temporalObservation = temporalObservation,
+                    headPose = headPose,
+                    distractionObservation = distractionObservation,
                     featureError = featureError,
+                    headPoseError = headPoseError,
                     landmarkInferenceLatencyMs = detection?.inferenceLatencyMs,
                     landmarkError = landmarkError,
                 )
