@@ -95,12 +95,14 @@ Samsung Galaxy A33 (`SM-A336B`) validation produced:
 - landmark inference resumed after foregrounding
 - the corrected APK uses a shared CameraX `ViewPort` and starts without a
   coordinate-transform or application crash error
+- the driver confirmed that the corrected points follow the eyes, nose, mouth,
+  chin, and face boundary on the physical device
 
 The large performance range likely reflects warm-up and/or device thermal or
 power state, but that cause has not yet been isolated. Performance values are
-observations from one device and environment, not a guarantee. Final visual
-confirmation of the corrected overlay remains a manual physical-device check;
-automated validation intentionally does not capture or store a screenshot of
+observations from one device and environment, not a guarantee. Overlay
+alignment was visually confirmed by the driver on the physical device;
+automated validation intentionally does not capture or store screenshots of
 the driver-facing camera.
 
 The universal debug APK is approximately 83 MB because it includes the model,
