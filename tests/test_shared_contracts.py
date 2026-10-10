@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 from datetime import datetime
 from pathlib import Path
@@ -154,6 +155,18 @@ def test_landmark_contract_matches_desktop_geometry() -> None:
     assert contract["head_pose"]["landmark_indices"] == list(POSE_LANDMARK_INDICES)
     np.testing.assert_allclose(contract["head_pose"]["face_model_points"], FACE_MODEL_POINTS)
     assert contract["head_pose"]["forward_reference_deg"] == {"yaw": 0.0, "pitch": 0.0, "roll": 0.0}
+
+
+def test_android_face_landmarker_asset_matches_pinned_contract() -> None:
+    model = _json(CONTRACTS / "landmarks-v1.json")["model_asset"]
+    asset = ROOT / "android" / "app" / "src" / "main" / "assets" / model["file_name"]
+
+    assert model["status"] == "pinned_for_android"
+    assert model["version"] == "float16/1"
+    assert model["license"] == "Apache-2.0"
+    assert model["tasks_vision_version"] == "1.1.0"
+    assert asset.stat().st_size == model["size_bytes"]
+    assert hashlib.sha256(asset.read_bytes()).hexdigest() == model["sha256"]
 
 
 def test_eye_timeline_matches_desktop_tracker() -> None:

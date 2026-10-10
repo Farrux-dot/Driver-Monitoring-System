@@ -59,9 +59,10 @@ sample numerically.
 - Rule-engine output is nested and explicitly not an ML ground-truth label.
 - Existing Desktop JSONL output is unchanged. The mapping to canonical v1 is
   documented for the later session-logging milestone.
-- The Android MediaPipe model asset is intentionally not pinned yet. Its source,
-  version, license, and SHA-256 checksum are mandatory before the landmark
-  milestone can pass.
+- At Milestone 2 the Android MediaPipe model asset was intentionally left
+  unpinned. Milestone 4 now records its immutable source, version, license,
+  byte size, SHA-256 checksum, and Tasks Vision dependency in
+  `shared/contracts/landmarks-v1.json`.
 
 ## Verification
 

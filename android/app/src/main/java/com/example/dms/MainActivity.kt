@@ -8,6 +8,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.camera.view.PreviewView
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -129,6 +130,10 @@ private fun CameraPreviewScreen(lifecycleOwner: LifecycleOwner) {
             factory = { previewView },
             modifier = Modifier.fillMaxSize(),
         )
+        LandmarkOverlay(
+            state = cameraState,
+            modifier = Modifier.fillMaxSize(),
+        )
         CameraStatusOverlay(
             state = cameraState,
             modifier = Modifier
@@ -136,6 +141,24 @@ private fun CameraPreviewScreen(lifecycleOwner: LifecycleOwner) {
                 .fillMaxWidth()
                 .padding(12.dp),
         )
+    }
+}
+
+@Composable
+private fun LandmarkOverlay(
+    state: CameraPreviewState,
+    modifier: Modifier = Modifier,
+) {
+    Canvas(modifier = modifier) {
+        val dotRadius = 1.6.dp.toPx()
+        state.previewLandmarks.forEach { point ->
+            if (!point.x.isFinite() || !point.y.isFinite()) return@forEach
+            drawCircle(
+                color = Color(0xFF45FF9A),
+                radius = dotRadius,
+                center = androidx.compose.ui.geometry.Offset(point.x, point.y),
+            )
+        }
     }
 }
 
@@ -188,10 +211,33 @@ private fun CameraStatusOverlay(
         Text(
             text = "Frame ${state.frameWidth}×${state.frameHeight} | " +
                 "Rotation ${state.rotationDegrees}° | " +
-                String.format(Locale.US, "Analyzer %.2f ms", state.analysisLatencyMs),
+                String.format(Locale.US, "Pipeline %.1f ms", state.analysisLatencyMs),
             color = Color.White,
             style = MaterialTheme.typography.bodySmall,
         )
+        Text(
+            text = if (state.faceDetected) {
+                "Face: detected | Landmarks: ${state.landmarks.size}"
+            } else {
+                "Face: not detected | Landmarks: 0"
+            },
+            color = if (state.faceDetected) Color(0xFF45FF9A) else Color.White,
+            style = MaterialTheme.typography.bodySmall,
+        )
+        Text(
+            text = state.landmarkInferenceLatencyMs?.let { latency ->
+                String.format(Locale.US, "MediaPipe inference %.1f ms", latency)
+            } ?: "MediaPipe inference unavailable",
+            color = Color.White,
+            style = MaterialTheme.typography.bodySmall,
+        )
+        state.landmarkError?.let { message ->
+            Text(
+                text = "Landmarker error: $message",
+                color = MaterialTheme.colorScheme.errorContainer,
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
         Text(
             text = status.detail,
             color = Color.White.copy(alpha = 0.8f),

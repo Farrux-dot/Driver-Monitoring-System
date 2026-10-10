@@ -9,13 +9,18 @@ Milestone 2 adds the pure Kotlin `android/dms-core` module plus versioned shared
 behavior, landmark, logging, and golden time-series contracts under `shared/`.
 Milestone 3 adds a lifecycle-bound CameraX front-camera preview, runtime camera
 permission handling, latest-frame analysis plumbing, and capture/analyzed FPS
-diagnostics. MediaPipe, driver monitoring, alerts, and Android session logging
-are not implemented yet. See `docs/android_toolchain.md`,
-`docs/android_contracts.md`, and `docs/android_camerax.md`.
+diagnostics. Milestone 4 adds pinned on-device MediaPipe Face Landmarker
+inference and a 478-point diagnostic overlay. Analysis coordinates remain
+upright and unmirrored, while a shared CameraX ViewPort and output transform
+align the rendered dots with the mirrored preview. EAR, MOR, PERCLOS, head
+pose, driver-state decisions, alerts, and Android session logging are not
+implemented yet. See `docs/android_toolchain.md`,
+`docs/android_contracts.md`, `docs/android_camerax.md`, and
+`docs/android_landmarks.md`.
 
 Open the `android` directory in Android Studio to run the Android app. The first
 launch requests camera permission; frames remain on the device and are neither
-stored nor uploaded by this milestone.
+stored nor uploaded by the current Android milestones.
 
 ## Phase 1 status
 

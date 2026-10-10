@@ -8,12 +8,24 @@ import androidx.camera.core.CameraSelector
 import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.ImageProxy
 import androidx.camera.core.Preview
+import androidx.camera.core.UseCaseGroup
 import androidx.camera.core.resolutionselector.ResolutionSelector
 import androidx.camera.core.resolutionselector.ResolutionStrategy
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
+import androidx.camera.view.TransformExperimental
+import androidx.camera.view.transform.CoordinateTransform
+import androidx.camera.view.transform.ImageProxyTransformFactory
+import androidx.camera.view.transform.OutputTransform
 import androidx.core.content.ContextCompat
+import androidx.core.view.doOnLayout
 import androidx.lifecycle.LifecycleOwner
+import com.example.dms.vision.FaceLandmarkDetection
+import com.example.dms.vision.FaceLandmarkerProcessor
+import com.example.dms.vision.NormalizedLandmarkPoint
+import com.example.dms.vision.PreviewPoint
+import com.example.dms.vision.normalizedLandmarksToPixelCoordinates
+import com.example.dms.vision.pixelCoordinatesToPreviewPoints
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
@@ -33,6 +45,11 @@ internal data class CameraPreviewState(
     val frameHeight: Int = 0,
     val analysisLatencyMs: Double = 0.0,
     val framesAnalyzed: Long = 0,
+    val faceDetected: Boolean = false,
+    val landmarks: List<NormalizedLandmarkPoint> = emptyList(),
+    val previewLandmarks: List<PreviewPoint> = emptyList(),
+    val landmarkInferenceLatencyMs: Double? = null,
+    val landmarkError: String? = null,
     val errorMessage: String? = null,
 )
 
@@ -41,8 +58,10 @@ internal data class CameraPreviewState(
  *
  * Preview is rendered by [PreviewView]. Analysis runs on one background thread
  * with latest-frame backpressure so slow future inference cannot queue stale
- * images. This milestone intentionally performs no pixel or DMS analysis.
+ * images. MediaPipe produces diagnostic landmarks; DMS feature and risk
+ * analysis remain deliberately out of scope.
  */
+@androidx.annotation.OptIn(markerClass = [TransformExperimental::class])
 internal class CameraPreviewController(
     context: Context,
     private val lifecycleOwner: LifecycleOwner,
@@ -56,6 +75,14 @@ internal class CameraPreviewController(
     }
     private val captureFpsEstimator = FrameRateEstimator()
     private val analyzedFpsEstimator = FrameRateEstimator()
+    private val faceLandmarkerProcessor = FaceLandmarkerProcessor(appContext)
+    private val imageTransformFactory = ImageProxyTransformFactory().apply {
+        setUsingRotationDegrees(true)
+        // MediaPipe analyzes the complete buffer, so its coordinates are not
+        // relative to ImageProxy.cropRect. The shared ViewPort is still used
+        // by CameraX when transforming them into PreviewView coordinates.
+        setUsingCropRect(false)
+    }
     private val closed = AtomicBoolean(false)
 
     private var cameraProvider: ProcessCameraProvider? = null
@@ -63,6 +90,7 @@ internal class CameraPreviewController(
     private var analysisUseCase: ImageAnalysis? = null
     private var framesAnalyzed = 0L
     private var lastPublishedAtNanos = 0L
+    private var lastLandmarkError: String? = null
 
     fun start() {
         if (closed.get()) return
@@ -73,7 +101,10 @@ internal class CameraPreviewController(
             {
                 if (closed.get()) return@addListener
                 try {
-                    bindUseCases(providerFuture.get())
+                    val provider = providerFuture.get()
+                    previewView.doOnLayout {
+                        if (!closed.get()) bindUseCases(provider)
+                    }
                 } catch (error: Exception) {
                     reportError("Camera initialization failed", error)
                 }
@@ -106,14 +137,27 @@ internal class CameraPreviewController(
         val analysis = ImageAnalysis.Builder()
             .setResolutionSelector(resolutionSelector)
             .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
+            .setOutputImageFormat(ImageAnalysis.OUTPUT_IMAGE_FORMAT_RGBA_8888)
             .build()
             .also { useCase ->
                 useCase.setAnalyzer(analysisExecutor, ::analyzeFrame)
             }
 
+        val viewPort = previewView.viewPort
+        if (viewPort == null) {
+            analysis.clearAnalyzer()
+            reportError("Camera preview layout is not ready for coordinate alignment.")
+            return
+        }
+        val useCaseGroup = UseCaseGroup.Builder()
+            .setViewPort(viewPort)
+            .addUseCase(preview)
+            .addUseCase(analysis)
+            .build()
+
         try {
             provider.unbindAll()
-            provider.bindToLifecycle(lifecycleOwner, selector, preview, analysis)
+            provider.bindToLifecycle(lifecycleOwner, selector, useCaseGroup)
             cameraProvider = provider
             previewUseCase = preview
             analysisUseCase = analysis
@@ -128,11 +172,23 @@ internal class CameraPreviewController(
     private fun analyzeFrame(image: ImageProxy) {
         val analysisStartedAt = SystemClock.elapsedRealtimeNanos()
         val captureFps = captureFpsEstimator.record(image.imageInfo.timestamp)
+        var detection: FaceLandmarkDetection? = null
+        var landmarkError: String? = null
+        var sourceTransform: OutputTransform? = null
 
         try {
-            // MediaPipe and DMS feature extraction deliberately begin later.
+            sourceTransform = imageTransformFactory.getOutputTransform(image)
+            detection = faceLandmarkerProcessor.detect(image)
+            if (lastLandmarkError != null) {
+                Log.i(TAG, "Face Landmarker recovered")
+            }
+            lastLandmarkError = null
         } catch (error: RuntimeException) {
-            Log.e(TAG, "Unexpected frame-analysis error", error)
+            landmarkError = error.message ?: "Face Landmarker inference failed"
+            if (landmarkError != lastLandmarkError) {
+                Log.e(TAG, "Face Landmarker inference failed", error)
+                lastLandmarkError = landmarkError
+            }
         } finally {
             val analysisFinishedAt = SystemClock.elapsedRealtimeNanos()
             val analyzedFps = analyzedFpsEstimator.record(analysisFinishedAt)
@@ -150,16 +206,60 @@ internal class CameraPreviewController(
 
             if (analysisFinishedAt - lastPublishedAtNanos >= UI_UPDATE_INTERVAL_NANOS) {
                 lastPublishedAtNanos = analysisFinishedAt
-                publish(
-                    CameraPreviewState(
-                        status = CameraPreviewStatus.ACTIVE,
-                        captureFps = captureFps,
-                        analyzedFps = analyzedFps,
-                        rotationDegrees = rotationDegrees,
-                        frameWidth = dimensions.width,
-                        frameHeight = dimensions.height,
-                        analysisLatencyMs = latencyMs,
-                        framesAnalyzed = framesAnalyzed,
+                val state = CameraPreviewState(
+                    status = CameraPreviewStatus.ACTIVE,
+                    captureFps = captureFps,
+                    analyzedFps = analyzedFps,
+                    rotationDegrees = rotationDegrees,
+                    frameWidth = dimensions.width,
+                    frameHeight = dimensions.height,
+                    analysisLatencyMs = latencyMs,
+                    framesAnalyzed = framesAnalyzed,
+                    faceDetected = detection?.landmarks?.isNotEmpty() == true,
+                    landmarks = detection?.landmarks.orEmpty(),
+                    landmarkInferenceLatencyMs = detection?.inferenceLatencyMs,
+                    landmarkError = landmarkError,
+                )
+                if (sourceTransform == null) {
+                    publish(state)
+                } else {
+                    publishAnalyzedFrame(state, sourceTransform)
+                }
+            }
+        }
+    }
+
+    /** Maps landmarks using CameraX's real crop, rotation, scale, and mirror transform. */
+    private fun publishAnalyzedFrame(
+        state: CameraPreviewState,
+        sourceTransform: OutputTransform,
+    ) {
+        mainExecutor.execute {
+            if (closed.get()) return@execute
+
+            val targetTransform = previewView.outputTransform
+            if (targetTransform == null || state.landmarks.isEmpty()) {
+                onStateChanged(state)
+                return@execute
+            }
+
+            try {
+                val coordinates = normalizedLandmarksToPixelCoordinates(
+                    landmarks = state.landmarks,
+                    imageWidth = state.frameWidth,
+                    imageHeight = state.frameHeight,
+                )
+                CoordinateTransform(sourceTransform, targetTransform).mapPoints(coordinates)
+                onStateChanged(
+                    state.copy(
+                        previewLandmarks = pixelCoordinatesToPreviewPoints(coordinates),
+                    ),
+                )
+            } catch (error: RuntimeException) {
+                Log.e(TAG, "Could not align landmarks with CameraX preview", error)
+                onStateChanged(
+                    state.copy(
+                        landmarkError = "Preview coordinate alignment failed",
                     ),
                 )
             }
@@ -195,7 +295,8 @@ internal class CameraPreviewController(
         if (preview != null && analysis != null) {
             cameraProvider?.unbind(preview, analysis)
         }
-        analysisExecutor.shutdownNow()
+        analysisExecutor.execute { faceLandmarkerProcessor.close() }
+        analysisExecutor.shutdown()
         Log.i(TAG, "Camera preview controller closed")
     }
 
@@ -204,6 +305,6 @@ internal class CameraPreviewController(
         const val TARGET_WIDTH = 1280
         const val TARGET_HEIGHT = 720
         const val NANOS_PER_MILLISECOND = 1_000_000.0
-        const val UI_UPDATE_INTERVAL_NANOS = 250_000_000L
+        const val UI_UPDATE_INTERVAL_NANOS = 66_666_667L
     }
 }

@@ -60,6 +60,10 @@ class SharedContractTest {
         assertEquals(DMS_CONTRACT_VERSION, behavior.getValue("contract_version").jsonPrimitive.content)
         assertEquals(DMS_CONFIG_VERSION, behavior.getValue("config_version").jsonPrimitive.content)
         assertEquals(DMS_CONTRACT_VERSION, landmarks.getValue("contract_version").jsonPrimitive.content)
+        val model = landmarks.getValue("model_asset").jsonObject
+        assertEquals("pinned_for_android", model.getValue("status").jsonPrimitive.content)
+        assertEquals("float16/1", model.getValue("version").jsonPrimitive.content)
+        assertEquals("1.1.0", model.getValue("tasks_vision_version").jsonPrimitive.content)
     }
 
     private fun resource(path: String): String = requireNotNull(
