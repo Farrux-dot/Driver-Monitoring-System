@@ -262,7 +262,11 @@ internal class CameraPreviewController(
             detection = faceLandmarkerProcessor.detect(image)
             if (detection.landmarks.isNotEmpty()) {
                 try {
-                    featureMetrics = measureFacialFeatures(detection.landmarks)
+                    featureMetrics = measureFacialFeatures(
+                        landmarks = detection.landmarks,
+                        imageWidth = dimensions.width,
+                        imageHeight = dimensions.height,
+                    )
                     if (lastFeatureError != null) {
                         Log.i(TAG, "EAR/MOR feature extraction recovered")
                     }

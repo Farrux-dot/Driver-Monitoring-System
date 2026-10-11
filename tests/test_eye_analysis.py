@@ -17,14 +17,24 @@ def test_calculate_ear_for_known_eye_geometry() -> None:
         Landmark(4.0, 0.0, 0.0), Landmark(2.0, -1.0, 0.0), Landmark(0.0, -1.0, 0.0),
     )
 
-    assert calculate_ear(landmarks, (0, 1, 2, 3, 4, 5)) == pytest.approx(0.5)
+    assert calculate_ear(
+        landmarks,
+        (0, 1, 2, 3, 4, 5),
+        image_width=100,
+        image_height=100,
+    ) == pytest.approx(0.5)
 
 
 def test_calculate_ear_rejects_overlapping_eye_corners() -> None:
     landmarks = tuple(Landmark(0.0, 0.0, 0.0) for _ in range(6))
 
     with pytest.raises(ValueError, match="undefined"):
-        calculate_ear(landmarks, (0, 1, 2, 3, 4, 5))
+        calculate_ear(
+            landmarks,
+            (0, 1, 2, 3, 4, 5),
+            image_width=100,
+            image_height=100,
+        )
 
 
 def test_measure_eyes_uses_left_and_right_landmark_indices() -> None:
@@ -38,7 +48,7 @@ def test_measure_eyes_uses_left_and_right_landmark_indices() -> None:
         landmarks[lower_right] = Landmark(2.0, -1.0, 0.0)
         landmarks[lower_left] = Landmark(0.0, -1.0, 0.0)
 
-    metrics = measure_eyes(DetectedFace(tuple(landmarks)))
+    metrics = measure_eyes(DetectedFace(tuple(landmarks)), (100, 100, 3))
 
     assert metrics.left_ear == pytest.approx(0.5)
     assert metrics.right_ear == pytest.approx(0.5)

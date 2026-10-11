@@ -36,9 +36,15 @@ EAR = (distance(p2, p6) + distance(p3, p5))
 
 The landmark indices are:
 
-- anatomical left: `33, 160, 158, 133, 153, 144`
-- anatomical right: `362, 385, 387, 263, 373, 380`
+- anatomical left: `362, 385, 387, 263, 373, 380`
+- anatomical right: `33, 160, 158, 133, 153, 144`
 - aggregate EAR: arithmetic mean of left and right EAR
+
+Normalized landmark X and Y values have different physical scales whenever the
+analysis image is not square. Distances are therefore calculated after scaling
+X by the upright image width and Y by the upright image height. This preserves
+pixel geometry for landscape and portrait input. Direct Euclidean distance in
+normalized coordinates is incorrect for a non-square image.
 
 ## Mouth Opening Ratio
 
@@ -49,15 +55,17 @@ MOR = distance(upper lip 13, lower lip 14)
       / distance(left corner 61, right corner 291)
 ```
 
-EAR and MOR are unitless. Z is deliberately excluded, matching Desktop.
+EAR and MOR are unitless. Z is deliberately excluded, matching Desktop. Both
+ratios use pixel-aspect-corrected X/Y distances.
 Overlapping eye corners, overlapping mouth corners, or missing required
 landmarks produce an unavailable measurement rather than zero.
 
 ## Numerical parity
 
 `shared/fixtures/facial_feature_geometry_v1.json` is consumed independently by
-Python and Kotlin tests. It includes symmetric and asymmetric eye geometries
-and two mouth openings. Both implementations must reproduce expected values to
+Python and Kotlin tests. It includes symmetric and asymmetric eye geometries,
+two mouth openings, and a portrait case whose raw normalized EAR is 0.18 but
+whose correct pixel-space EAR is 0.24. Both implementations reproduce expected values to
 an absolute tolerance of `1e-12` for the deterministic fixture inputs.
 
 The landmark indices remain pinned by
@@ -66,18 +74,18 @@ implementation indices drift from that file.
 
 ## Physical-device validation
 
-Android app `0.4.0` was installed on a Samsung Galaxy A33 (`SM-A336B`). With one
-face and 478 landmarks available, two successive UI inspections reported:
+The original Android `0.4.0` observations below were calculated directly in
+normalized coordinates and are retained only as defect history:
 
 - EAR `0.209` (`L 0.211`, `R 0.206`) and MOR `0.006`
 - EAR `0.212` (`L 0.215`, `R 0.209`) and MOR `0.005`
 - approximately 18–19 analyzed FPS during these observations
 
-The changing finite measurements confirm that CameraX, MediaPipe, pure Kotlin
-geometry, state publication, and Compose rendering are connected on the
-physical device. No feature-extraction, preview-alignment, or application crash
-error was observed. These sample values are environmental observations, not
-universal expected values or calibrated driver thresholds.
+Android `0.7.1` corrects that geometry. On the same Samsung Galaxy A33
+(`SM-A336B`), visibly open eyes measured average EAR `0.258` (`L 0.257`,
+`R 0.258`), closure duration `0.00 s`, PERCLOS `0.05`, drowsiness score `0.0`,
+risk `NORMAL`, and alert L0. These sample values are environmental observations,
+not universal expected values or calibrated driver thresholds.
 
 ## Scope and limitations
 

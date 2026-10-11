@@ -28,45 +28,79 @@ data class FacialFeatureMetrics(
 
 /** Landmark indices frozen by shared/contracts/landmarks-v1.json. */
 object FacialFeatureLandmarks {
-    val LEFT_EYE: List<Int> = listOf(33, 160, 158, 133, 153, 144)
-    val RIGHT_EYE: List<Int> = listOf(362, 385, 387, 263, 373, 380)
+    val LEFT_EYE: List<Int> = listOf(362, 385, 387, 263, 373, 380)
+    val RIGHT_EYE: List<Int> = listOf(33, 160, 158, 133, 153, 144)
     const val UPPER_LIP_CENTER: Int = 13
     const val LOWER_LIP_CENTER: Int = 14
     const val LEFT_MOUTH_CORNER: Int = 61
     const val RIGHT_MOUTH_CORNER: Int = 291
 }
 
-fun measureFacialFeatures(landmarks: List<NormalizedLandmark>): FacialFeatureMetrics =
+fun measureFacialFeatures(
+    landmarks: List<NormalizedLandmark>,
+    imageWidth: Int,
+    imageHeight: Int,
+): FacialFeatureMetrics =
     FacialFeatureMetrics(
-        eyes = measureEyes(landmarks),
-        mouth = measureMouth(landmarks),
+        eyes = measureEyes(landmarks, imageWidth, imageHeight),
+        mouth = measureMouth(landmarks, imageWidth, imageHeight),
     )
 
-fun measureEyes(landmarks: List<NormalizedLandmark>): EyeAspectRatioMetrics =
+fun measureEyes(
+    landmarks: List<NormalizedLandmark>,
+    imageWidth: Int,
+    imageHeight: Int,
+): EyeAspectRatioMetrics =
     EyeAspectRatioMetrics(
-        leftEar = calculateEyeAspectRatio(landmarks, FacialFeatureLandmarks.LEFT_EYE),
-        rightEar = calculateEyeAspectRatio(landmarks, FacialFeatureLandmarks.RIGHT_EYE),
+        leftEar = calculateEyeAspectRatio(
+            landmarks,
+            FacialFeatureLandmarks.LEFT_EYE,
+            imageWidth,
+            imageHeight,
+        ),
+        rightEar = calculateEyeAspectRatio(
+            landmarks,
+            FacialFeatureLandmarks.RIGHT_EYE,
+            imageWidth,
+            imageHeight,
+        ),
     )
 
 fun calculateEyeAspectRatio(
     landmarks: List<NormalizedLandmark>,
     eyeIndices: List<Int>,
+    imageWidth: Int,
+    imageHeight: Int,
 ): Double {
     require(eyeIndices.size == EYE_POINT_COUNT) {
         "EAR requires exactly six ordered eye-contour indices."
     }
     val points = eyeIndices.map { index -> requiredLandmark(landmarks, index, "eye") }
-    val horizontalDistance = distance(points[0], points[3])
+    requireValidImageDimensions(imageWidth, imageHeight)
+    val horizontalDistance = pixelDistance(points[0], points[3], imageWidth, imageHeight)
     require(horizontalDistance != 0.0) { "Eye corners overlap; EAR is undefined." }
 
-    return (distance(points[1], points[5]) + distance(points[2], points[4])) /
+    return (
+        pixelDistance(points[1], points[5], imageWidth, imageHeight) +
+            pixelDistance(points[2], points[4], imageWidth, imageHeight)
+        ) /
         (2.0 * horizontalDistance)
 }
 
-fun measureMouth(landmarks: List<NormalizedLandmark>): MouthOpeningRatioMetrics =
-    MouthOpeningRatioMetrics(openingRatio = calculateMouthOpeningRatio(landmarks))
+fun measureMouth(
+    landmarks: List<NormalizedLandmark>,
+    imageWidth: Int,
+    imageHeight: Int,
+): MouthOpeningRatioMetrics = MouthOpeningRatioMetrics(
+    openingRatio = calculateMouthOpeningRatio(landmarks, imageWidth, imageHeight),
+)
 
-fun calculateMouthOpeningRatio(landmarks: List<NormalizedLandmark>): Double {
+fun calculateMouthOpeningRatio(
+    landmarks: List<NormalizedLandmark>,
+    imageWidth: Int,
+    imageHeight: Int,
+): Double {
+    requireValidImageDimensions(imageWidth, imageHeight)
     val upperLip = requiredLandmark(
         landmarks,
         FacialFeatureLandmarks.UPPER_LIP_CENTER,
@@ -87,11 +121,11 @@ fun calculateMouthOpeningRatio(landmarks: List<NormalizedLandmark>): Double {
         FacialFeatureLandmarks.RIGHT_MOUTH_CORNER,
         "mouth",
     )
-    val mouthWidth = distance(leftCorner, rightCorner)
+    val mouthWidth = pixelDistance(leftCorner, rightCorner, imageWidth, imageHeight)
     require(mouthWidth != 0.0) {
         "Mouth corners overlap; mouth-opening ratio is undefined."
     }
-    return distance(upperLip, lowerLip) / mouthWidth
+    return pixelDistance(upperLip, lowerLip, imageWidth, imageHeight) / mouthWidth
 }
 
 private fun requiredLandmark(
@@ -103,7 +137,18 @@ private fun requiredLandmark(
         "Face landmarks do not include the required $feature contour index $index.",
     )
 
-private fun distance(first: NormalizedLandmark, second: NormalizedLandmark): Double =
-    hypot(first.x - second.x, first.y - second.y)
+private fun pixelDistance(
+    first: NormalizedLandmark,
+    second: NormalizedLandmark,
+    imageWidth: Int,
+    imageHeight: Int,
+): Double = hypot(
+    (first.x - second.x) * imageWidth,
+    (first.y - second.y) * imageHeight,
+)
+
+private fun requireValidImageDimensions(imageWidth: Int, imageHeight: Int) {
+    require(imageWidth > 0 && imageHeight > 0) { "Image dimensions must be positive." }
+}
 
 private const val EYE_POINT_COUNT = 6

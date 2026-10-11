@@ -90,8 +90,8 @@ def run_preview(source: SourceValue, *, width: int | None = None, height: int | 
                 latency_ms = (time.perf_counter() - inference_started) * 1_000
                 now = time.perf_counter()
                 face = faces[0] if faces else None
-                eye_metrics = measure_eyes(face) if face else None
-                mouth_metrics = measure_mouth(face) if face else None
+                eye_metrics = measure_eyes(face, frame.shape) if face else None
+                mouth_metrics = measure_mouth(face, frame.shape) if face else None
                 pose = None
                 if face:
                     try:

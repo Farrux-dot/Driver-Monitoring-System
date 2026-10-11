@@ -243,9 +243,11 @@ private fun CameraStatusOverlay(
                 val temporal = state.temporalObservation?.eye
                 String.format(
                     Locale.US,
-                    "Eyes: %s | EAR %.3f | Closed %.2fs | Blinks %d",
+                    "Eyes: %s | EAR %.3f (L %.3f / R %.3f) | Closed %.2fs | Blinks %d",
                     temporal?.eyeState?.name?.lowercase() ?: "unknown",
                     eyes.averageEar,
+                    eyes.leftEar,
+                    eyes.rightEar,
                     temporal?.eyeClosureDurationSeconds ?: 0.0,
                     temporal?.blinkCount ?: 0,
                 )

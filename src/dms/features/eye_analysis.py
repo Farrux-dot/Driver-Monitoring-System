@@ -8,10 +8,10 @@ from math import hypot
 
 from dms.detection.face_landmarks import DetectedFace, Landmark
 
-# MediaPipe Face Landmarker contour indices. The names describe the driver's
-# anatomical side, which appears mirrored in a typical front-facing preview.
-LEFT_EYE_INDICES = (33, 160, 158, 133, 153, 144)
-RIGHT_EYE_INDICES = (362, 385, 387, 263, 373, 380)
+# MediaPipe Face Landmarker contours named by the driver's anatomical side.
+# Preview mirroring does not change distances or swap these semantic labels.
+LEFT_EYE_INDICES = (362, 385, 387, 263, 373, 380)
+RIGHT_EYE_INDICES = (33, 160, 158, 133, 153, 144)
 
 
 class EyeState(str, Enum):
@@ -46,34 +46,55 @@ class EyeClosureStatus:
     prolonged_eye_closure: bool
 
 
-def _distance(first: Landmark, second: Landmark) -> float:
-    """Return the 2D normalized-image distance between two landmarks."""
-    return hypot(first.x - second.x, first.y - second.y)
+def _pixel_distance(first: Landmark, second: Landmark, *, image_width: int,
+                    image_height: int) -> float:
+    """Return distance after restoring normalized X/Y pixel aspect."""
+    return hypot((first.x - second.x) * image_width,
+                 (first.y - second.y) * image_height)
 
 
-def calculate_ear(landmarks: tuple[Landmark, ...], eye_indices: tuple[int, int, int, int, int, int]) -> float:
+def calculate_ear(landmarks: tuple[Landmark, ...], eye_indices: tuple[int, int, int, int, int, int],
+                  *, image_width: int, image_height: int) -> float:
     """Calculate EAR from six ordered eye-contour landmarks.
 
     The ordered points represent the outer corner, upper-left, upper-right,
     inner corner, lower-right, and lower-left positions on the eye contour.
     """
+    if image_width <= 0 or image_height <= 0:
+        raise ValueError("Image dimensions must be positive.")
     try:
         outer, upper_left, upper_right, inner, lower_right, lower_left = (
             landmarks[index] for index in eye_indices
         )
     except IndexError as error:
         raise ValueError("Face landmarks do not include the required eye contour indices.") from error
-    horizontal_distance = _distance(outer, inner)
+    horizontal_distance = _pixel_distance(
+        outer, inner, image_width=image_width, image_height=image_height
+    )
     if horizontal_distance == 0.0:
         raise ValueError("Eye corners overlap; EAR is undefined.")
-    return (_distance(upper_left, lower_left) + _distance(upper_right, lower_right)) / (2.0 * horizontal_distance)
+    return (
+        _pixel_distance(upper_left, lower_left, image_width=image_width,
+                        image_height=image_height)
+        + _pixel_distance(upper_right, lower_right, image_width=image_width,
+                          image_height=image_height)
+    ) / (2.0 * horizontal_distance)
 
 
-def measure_eyes(face: DetectedFace) -> EyeMetrics:
+def measure_eyes(face: DetectedFace, frame_shape: tuple[int, ...]) -> EyeMetrics:
     """Calculate left, right, and average eye openness for one detected face."""
+    if len(frame_shape) < 2:
+        raise ValueError("frame_shape must contain height and width.")
+    image_height, image_width = frame_shape[:2]
     return EyeMetrics(
-        left_ear=calculate_ear(face.landmarks, LEFT_EYE_INDICES),
-        right_ear=calculate_ear(face.landmarks, RIGHT_EYE_INDICES),
+        left_ear=calculate_ear(
+            face.landmarks, LEFT_EYE_INDICES,
+            image_width=image_width, image_height=image_height,
+        ),
+        right_ear=calculate_ear(
+            face.landmarks, RIGHT_EYE_INDICES,
+            image_width=image_width, image_height=image_height,
+        ),
     )
 
 

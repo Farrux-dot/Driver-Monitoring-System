@@ -18,15 +18,21 @@ def test_calculate_mouth_opening_ratio_for_known_geometry() -> None:
     landmarks[61] = Landmark(0.0, 0.0, 0.0)
     landmarks[291] = Landmark(4.0, 0.0, 0.0)
 
-    assert calculate_mouth_opening_ratio(tuple(landmarks)) == pytest.approx(0.5)
-    assert measure_mouth(DetectedFace(tuple(landmarks))).opening_ratio == pytest.approx(0.5)
+    assert calculate_mouth_opening_ratio(
+        tuple(landmarks), image_width=100, image_height=100
+    ) == pytest.approx(0.5)
+    assert measure_mouth(
+        DetectedFace(tuple(landmarks)), (100, 100, 3)
+    ).opening_ratio == pytest.approx(0.5)
 
 
 def test_mouth_opening_ratio_rejects_overlapping_corners() -> None:
     landmarks = [Landmark(0.0, 0.0, 0.0) for _ in range(292)]
 
     with pytest.raises(ValueError, match="undefined"):
-        calculate_mouth_opening_ratio(tuple(landmarks))
+        calculate_mouth_opening_ratio(
+            tuple(landmarks), image_width=100, image_height=100
+        )
 
 
 def test_tracker_rejects_brief_opening_and_counts_sustained_opening() -> None:

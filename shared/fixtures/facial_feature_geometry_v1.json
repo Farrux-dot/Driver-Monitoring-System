@@ -2,11 +2,13 @@
   "contract_version": "1.0.0",
   "fixture_id": "facial_feature_geometry_v1",
   "fixture_type": "facial_feature_geometry",
-  "description": "Deterministic normalized landmark geometries for Desktop and Android EAR/MOR parity.",
+  "description": "Deterministic normalized landmarks measured in pixel-aspect-corrected image geometry for Desktop and Android parity.",
   "minimum_landmark_count": 388,
   "cases": [
     {
       "case_id": "symmetric_open_eyes_small_mouth_opening",
+      "image_width": 1000,
+      "image_height": 1000,
       "landmarks": [
         {"index": 13, "x": 0.45, "y": 0.60, "z": 0.0},
         {"index": 14, "x": 0.45, "y": 0.70, "z": 0.0},
@@ -34,6 +36,8 @@
     },
     {
       "case_id": "asymmetric_eye_opening_large_mouth_opening",
+      "image_width": 1000,
+      "image_height": 1000,
       "landmarks": [
         {"index": 13, "x": 0.45, "y": 0.55, "z": 0.0},
         {"index": 14, "x": 0.45, "y": 0.75, "z": 0.0},
@@ -53,10 +57,39 @@
         {"index": 387, "x": 0.75, "y": 0.16, "z": 0.0}
       ],
       "expected": {
-        "left_ear": 0.25,
-        "right_ear": 0.4,
+        "left_ear": 0.4,
+        "right_ear": 0.25,
         "average_ear": 0.325,
         "mor": 0.5
+      }
+    },
+    {
+      "case_id": "portrait_open_eyes_require_aspect_correction",
+      "image_width": 720,
+      "image_height": 960,
+      "landmarks": [
+        {"index": 13, "x": 0.50, "y": 0.600, "z": 0.0},
+        {"index": 14, "x": 0.50, "y": 0.675, "z": 0.0},
+        {"index": 33, "x": 0.10, "y": 0.200, "z": 0.0},
+        {"index": 61, "x": 0.30, "y": 0.640, "z": 0.0},
+        {"index": 133, "x": 0.20, "y": 0.200, "z": 0.0},
+        {"index": 144, "x": 0.125, "y": 0.209, "z": 0.0},
+        {"index": 153, "x": 0.175, "y": 0.209, "z": 0.0},
+        {"index": 158, "x": 0.175, "y": 0.191, "z": 0.0},
+        {"index": 160, "x": 0.125, "y": 0.191, "z": 0.0},
+        {"index": 263, "x": 0.70, "y": 0.200, "z": 0.0},
+        {"index": 291, "x": 0.70, "y": 0.640, "z": 0.0},
+        {"index": 362, "x": 0.60, "y": 0.200, "z": 0.0},
+        {"index": 373, "x": 0.675, "y": 0.209, "z": 0.0},
+        {"index": 380, "x": 0.625, "y": 0.209, "z": 0.0},
+        {"index": 385, "x": 0.625, "y": 0.191, "z": 0.0},
+        {"index": 387, "x": 0.675, "y": 0.191, "z": 0.0}
+      ],
+      "expected": {
+        "left_ear": 0.24,
+        "right_ear": 0.24,
+        "average_ear": 0.24,
+        "mor": 0.25
       }
     }
   ]

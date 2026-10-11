@@ -74,8 +74,8 @@ class DmsMonitoringPipeline:
         faces = self._detector.detect(frame_bgr)
         latency_ms = (time.perf_counter() - inference_started) * 1_000
         face = faces[0] if faces else None
-        eye_metrics = measure_eyes(face) if face else None
-        mouth_metrics = measure_mouth(face) if face else None
+        eye_metrics = measure_eyes(face, frame_bgr.shape) if face else None
+        mouth_metrics = measure_mouth(face, frame_bgr.shape) if face else None
         pose = self._estimate_pose(face, frame_bgr.shape) if face else None
         eye_status = self._eye_tracker.update(eye_metrics.average_ear if eye_metrics else None, now)
         yawn_status = self._yawn_tracker.update(mouth_metrics.opening_ratio if mouth_metrics else None, now)

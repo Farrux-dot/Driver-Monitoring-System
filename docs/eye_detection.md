@@ -12,6 +12,11 @@ A lower EAR usually indicates a more closed eye. The calculation is normalized
 by eye width, making it less sensitive to face size in the image than raw pixel
 distances.
 
+MediaPipe supplies X and Y normalized by image width and height respectively.
+The implementation restores pixel geometry before calculating distance: X is
+scaled by upright image width and Y by upright image height. Calculating EAR
+directly from normalized X/Y distorts it whenever the image is not square.
+
 ## Initial thresholds
 
 `configs/eye_detection.yaml` records the starting values used for development.

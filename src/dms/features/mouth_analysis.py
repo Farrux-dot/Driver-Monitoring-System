@@ -40,12 +40,17 @@ class YawnStatus:
     sustained_yawn_observed: bool
 
 
-def _distance(first: Landmark, second: Landmark) -> float:
-    return hypot(first.x - second.x, first.y - second.y)
+def _pixel_distance(first: Landmark, second: Landmark, *, image_width: int,
+                    image_height: int) -> float:
+    return hypot((first.x - second.x) * image_width,
+                 (first.y - second.y) * image_height)
 
 
-def calculate_mouth_opening_ratio(landmarks: tuple[Landmark, ...]) -> float:
+def calculate_mouth_opening_ratio(landmarks: tuple[Landmark, ...], *, image_width: int,
+                                  image_height: int) -> float:
     """Calculate vertical lip separation normalized by mouth-corner distance."""
+    if image_width <= 0 or image_height <= 0:
+        raise ValueError("Image dimensions must be positive.")
     try:
         upper_lip = landmarks[UPPER_LIP_CENTER_INDEX]
         lower_lip = landmarks[LOWER_LIP_CENTER_INDEX]
@@ -53,15 +58,26 @@ def calculate_mouth_opening_ratio(landmarks: tuple[Landmark, ...]) -> float:
         right_corner = landmarks[RIGHT_MOUTH_CORNER_INDEX]
     except IndexError as error:
         raise ValueError("Face landmarks do not include the required mouth contour indices.") from error
-    mouth_width = _distance(left_corner, right_corner)
+    mouth_width = _pixel_distance(
+        left_corner, right_corner, image_width=image_width, image_height=image_height
+    )
     if mouth_width == 0.0:
         raise ValueError("Mouth corners overlap; mouth-opening ratio is undefined.")
-    return _distance(upper_lip, lower_lip) / mouth_width
+    return _pixel_distance(
+        upper_lip, lower_lip, image_width=image_width, image_height=image_height
+    ) / mouth_width
 
 
-def measure_mouth(face: DetectedFace) -> MouthMetrics:
+def measure_mouth(face: DetectedFace, frame_shape: tuple[int, ...]) -> MouthMetrics:
     """Calculate one normalized mouth-opening measurement for a face."""
-    return MouthMetrics(opening_ratio=calculate_mouth_opening_ratio(face.landmarks))
+    if len(frame_shape) < 2:
+        raise ValueError("frame_shape must contain height and width.")
+    image_height, image_width = frame_shape[:2]
+    return MouthMetrics(
+        opening_ratio=calculate_mouth_opening_ratio(
+            face.landmarks, image_width=image_width, image_height=image_height
+        )
+    )
 
 
 class YawnTracker:

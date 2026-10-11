@@ -10,5 +10,5 @@ data class FoundationStatus(
 fun foundationStatus(): FoundationStatus = FoundationStatus(
     title = "Driver Monitoring System",
     milestone = "Android Milestone 8",
-    detail = "Explainable risk states and rate-limited prototype alerts — no session logging yet.",
+    detail = "Pixel-corrected eye geometry and rate-limited prototype alerts — no session logging yet.",
 )

@@ -29,8 +29,9 @@ def test_shared_geometry_fixture_matches_desktop_ear_and_mor() -> None:
             landmarks[point["index"]] = Landmark(point["x"], point["y"], point["z"])
 
         face = DetectedFace(tuple(landmarks))
-        eyes = measure_eyes(face)
-        mouth = measure_mouth(face)
+        frame_shape = (test_case["image_height"], test_case["image_width"], 3)
+        eyes = measure_eyes(face, frame_shape)
+        mouth = measure_mouth(face, frame_shape)
         expected = test_case["expected"]
 
         assert eyes.left_ear == pytest.approx(expected["left_ear"], abs=1e-12)

@@ -26,7 +26,11 @@ class FacialFeatureMetricsTest {
                 landmarks[point.index] = NormalizedLandmark(point.x, point.y, point.z)
             }
 
-            val metrics = measureFacialFeatures(landmarks)
+            val metrics = measureFacialFeatures(
+                landmarks,
+                testCase.imageWidth,
+                testCase.imageHeight,
+            )
 
             assertEquals(testCase.expected.leftEar, metrics.eyes.leftEar, TOLERANCE)
             assertEquals(testCase.expected.rightEar, metrics.eyes.rightEar, TOLERANCE)
@@ -40,15 +44,37 @@ class FacialFeatureMetricsTest {
         val landmarks = List(6) { NormalizedLandmark(0.0, 0.0, 0.0) }
 
         assertThrows(IllegalArgumentException::class.java) {
-            calculateEyeAspectRatio(landmarks, listOf(0, 1, 2, 3, 4, 5))
+            calculateEyeAspectRatio(landmarks, listOf(0, 1, 2, 3, 4, 5), 640, 480)
         }
     }
 
     @Test
     fun morRejectsMissingRequiredLandmarks() {
         assertThrows(IllegalArgumentException::class.java) {
-            calculateMouthOpeningRatio(emptyList())
+            calculateMouthOpeningRatio(emptyList(), 640, 480)
         }
+    }
+
+    @Test
+    fun frontCameraMirroringDoesNotChangeDistanceRatios() {
+        val fixture = json.decodeFromString<FeatureGeometryFixture>(
+            resource("fixtures/facial_feature_geometry_v1.json"),
+        )
+        val testCase = fixture.cases.first { it.caseId.contains("portrait") }
+        val original = MutableList(fixture.minimumLandmarkCount) {
+            NormalizedLandmark(0.0, 0.0, 0.0)
+        }
+        testCase.landmarks.forEach { point ->
+            original[point.index] = NormalizedLandmark(point.x, point.y, point.z)
+        }
+        val mirrored = original.map { point -> point.copy(x = 1.0 - point.x) }
+
+        val expected = measureFacialFeatures(original, testCase.imageWidth, testCase.imageHeight)
+        val actual = measureFacialFeatures(mirrored, testCase.imageWidth, testCase.imageHeight)
+
+        assertEquals(expected.eyes.leftEar, actual.eyes.leftEar, TOLERANCE)
+        assertEquals(expected.eyes.rightEar, actual.eyes.rightEar, TOLERANCE)
+        assertEquals(expected.mouth.openingRatio, actual.mouth.openingRatio, TOLERANCE)
     }
 
     private fun resource(path: String): String = requireNotNull(
@@ -73,6 +99,8 @@ private data class FeatureGeometryFixture(
 @Serializable
 private data class FeatureGeometryCase(
     @SerialName("case_id") val caseId: String,
+    @SerialName("image_width") val imageWidth: Int,
+    @SerialName("image_height") val imageHeight: Int,
     val landmarks: List<FixtureLandmark>,
     val expected: ExpectedFeatureMetrics,
 )

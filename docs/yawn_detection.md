@@ -12,6 +12,9 @@ This normalization reduces sensitivity to face size in the image. The current
 prototype uses MediaPipe landmarks 13 and 14 for the inner upper/lower lip
 centres, and 61 and 291 for the mouth corners.
 
+As with EAR, X/Y differences are scaled by upright image width/height before
+distance is calculated. This avoids orientation-dependent MOR values.
+
 ## Temporal guard
 
 A single open-mouth frame is not treated as a yawn. The tracker records a yawn

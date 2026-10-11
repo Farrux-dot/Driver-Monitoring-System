@@ -19,11 +19,12 @@
     "x": "normalized_0_to_1_rightward",
     "y": "normalized_0_to_1_downward",
     "z": "model_output_only_not_used_by_ear_mor_or_current_pnp",
+    "distance_space": "pixel_aspect_corrected_using_upright_image_width_and_height",
     "minimum_required_landmark_count": 388
   },
   "eyes": {
-    "anatomical_left": [33, 160, 158, 133, 153, 144],
-    "anatomical_right": [362, 385, 387, 263, 373, 380],
+    "anatomical_left": [362, 385, 387, 263, 373, 380],
+    "anatomical_right": [33, 160, 158, 133, 153, 144],
     "point_order": [
       "outer_corner",
       "upper_left",
