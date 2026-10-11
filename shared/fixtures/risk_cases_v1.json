@@ -1,0 +1,58 @@
+{
+  "contract_version": "1.0.0",
+  "fixture_id": "risk_cases_v1",
+  "fixture_type": "risk_precedence_cases",
+  "description": "Independent cases covering the approved Desktop risk precedence and reason codes.",
+  "cases": [
+    {
+      "id": "face_absence_has_highest_precedence",
+      "input": {"drowsiness_state": "high", "attention_state": "face_not_detected", "looking_away_duration_s": 0.0, "sustained_yawn_observed": true},
+      "expected": {"risk_state": "face_not_detected", "reasons": ["sustained_face_absence"]}
+    },
+    {
+      "id": "high_drowsiness",
+      "input": {"drowsiness_state": "high", "attention_state": "forward", "looking_away_duration_s": 0.0, "sustained_yawn_observed": true},
+      "expected": {"risk_state": "high_risk", "reasons": ["high_drowsiness", "sustained_mouth_opening"]}
+    },
+    {
+      "id": "continuous_looking_away",
+      "input": {"drowsiness_state": "normal", "attention_state": "looking_away", "looking_away_duration_s": 10.0, "sustained_yawn_observed": false},
+      "expected": {"risk_state": "high_risk", "reasons": ["continuous_looking_away"]}
+    },
+    {
+      "id": "combined_elevated_and_away",
+      "input": {"drowsiness_state": "elevated", "attention_state": "looking_away", "looking_away_duration_s": 6.0, "sustained_yawn_observed": true},
+      "expected": {"risk_state": "high_risk", "reasons": ["elevated_drowsiness", "looking_away", "sustained_mouth_opening"]}
+    },
+    {
+      "id": "elevated_drowsiness",
+      "input": {"drowsiness_state": "elevated", "attention_state": "forward", "looking_away_duration_s": 0.0, "sustained_yawn_observed": true},
+      "expected": {"risk_state": "drowsy", "reasons": ["elevated_drowsiness", "sustained_mouth_opening"]}
+    },
+    {
+      "id": "sustained_but_not_continuous_away",
+      "input": {"drowsiness_state": "normal", "attention_state": "looking_away", "looking_away_duration_s": 9.9, "sustained_yawn_observed": false},
+      "expected": {"risk_state": "distracted", "reasons": ["looking_away"]}
+    },
+    {
+      "id": "insufficient_eye_data",
+      "input": {"drowsiness_state": "insufficient_data", "attention_state": "forward", "looking_away_duration_s": 0.0, "sustained_yawn_observed": false},
+      "expected": {"risk_state": "monitoring_limited", "reasons": ["insufficient_eye_data"]}
+    },
+    {
+      "id": "brief_face_loss",
+      "input": {"drowsiness_state": "normal", "attention_state": "brief_face_loss", "looking_away_duration_s": 0.0, "sustained_yawn_observed": false},
+      "expected": {"risk_state": "monitoring_limited", "reasons": ["brief_face_loss"]}
+    },
+    {
+      "id": "pose_unavailable",
+      "input": {"drowsiness_state": "normal", "attention_state": "pose_unavailable", "looking_away_duration_s": 0.0, "sustained_yawn_observed": false},
+      "expected": {"risk_state": "monitoring_limited", "reasons": ["pose_unavailable"]}
+    },
+    {
+      "id": "yawn_is_support_not_ground_truth",
+      "input": {"drowsiness_state": "normal", "attention_state": "forward", "looking_away_duration_s": 0.0, "sustained_yawn_observed": true},
+      "expected": {"risk_state": "normal", "reasons": []}
+    }
+  ]
+}

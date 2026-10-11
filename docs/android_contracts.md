@@ -54,6 +54,9 @@ verify the same contracts and reproduce the EAR/MOR expected values
 numerically. Milestones 6 and 7 now execute the eye, yawn, PERCLOS, attention,
 and head-pose fixtures from pure Kotlin tests. The Android instrumentation suite
 also runs the head-pose fixture through native OpenCV on a physical device.
+Milestone 8 adds `drowsiness_scoring_v1.json`, `risk_cases_v1.json`, and
+`alert_timeline_v1.json`; Desktop Python and Android Kotlin execute the same
+score, precedence, reason-code, escalation, cooldown, and retention cases.
 
 ## Compatibility decisions
 

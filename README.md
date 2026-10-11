@@ -18,13 +18,15 @@ live on-device diagnostics. Milestone 6 adds monotonic-time eye closure, blink,
 rolling PERCLOS, and sustained mouth-opening/yawn observations. Missing
 landmarks are marked unknown and excluded from observable PERCLOS time.
 Milestone 7 adds OpenCV `solvePnP` head pose with canonical yaw, pitch, and roll,
-plus duration-qualified looking-away and face-absence observations. Risk-state
-decisions, alerts, and Android session logging are not yet implemented. See
+plus duration-qualified looking-away and face-absence observations. Milestone 8
+adds explainable risk precedence, reason codes, rate-limited alert escalation,
+retained visual warnings, and Android audio/vibration output. Android session
+logging is not yet implemented. See
 `docs/android_toolchain.md`,
 `docs/android_contracts.md`, `docs/android_camerax.md`, and
 `docs/android_landmarks.md`, plus `docs/android_feature_metrics.md` and
 `docs/android_temporal_monitoring.md`, and
-`docs/android_head_pose_distraction.md`.
+`docs/android_head_pose_distraction.md` and `docs/android_risk_alerts.md`.
 
 Open the `android` directory in Android Studio to run the Android app. The first
 launch requests camera permission; frames remain on the device and are neither

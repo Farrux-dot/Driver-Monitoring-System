@@ -1,0 +1,38 @@
+{
+  "contract_version": "1.0.0",
+  "fixture_id": "drowsiness_scoring_v1",
+  "fixture_type": "drowsiness_score_cases",
+  "description": "Desktop-parity score and state cases derived from elapsed-time PERCLOS and current eye closure.",
+  "cases": [
+    {
+      "id": "insufficient_observable_time",
+      "input": {"perclos": null, "observed_s": 10.0, "coverage": 0.16666666666666666, "closure_s": 0.0},
+      "expected": {"state": "insufficient_data", "score": null}
+    },
+    {
+      "id": "normal_low_perclos",
+      "input": {"perclos": 0.1, "observed_s": 20.0, "coverage": 0.3333333333333333, "closure_s": 0.0},
+      "expected": {"state": "normal", "score": 0.0}
+    },
+    {
+      "id": "closure_support_alone_below_elevated",
+      "input": {"perclos": 0.25, "observed_s": 20.0, "coverage": 0.3333333333333333, "closure_s": 1.5},
+      "expected": {"state": "normal", "score": 30.0}
+    },
+    {
+      "id": "elevated_score_boundary",
+      "input": {"perclos": 0.325, "observed_s": 20.0, "coverage": 0.3333333333333333, "closure_s": 0.0},
+      "expected": {"state": "elevated", "score": 35.0}
+    },
+    {
+      "id": "high_score_above_boundary",
+      "input": {"perclos": 0.33, "observed_s": 20.0, "coverage": 0.3333333333333333, "closure_s": 1.5},
+      "expected": {"state": "high", "score": 67.33333333333334}
+    },
+    {
+      "id": "components_are_capped",
+      "input": {"perclos": 0.8, "observed_s": 60.0, "coverage": 1.0, "closure_s": 3.0},
+      "expected": {"state": "high", "score": 100.0}
+    }
+  ]
+}

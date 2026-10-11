@@ -141,6 +141,13 @@ private fun CameraPreviewScreen(lifecycleOwner: LifecycleOwner) {
                 .fillMaxWidth()
                 .padding(12.dp),
         )
+        AlertBanner(
+            state = cameraState,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .padding(12.dp),
+        )
     }
 }
 
@@ -307,6 +314,36 @@ private fun CameraStatusOverlay(
             color = Color.White,
             style = MaterialTheme.typography.bodySmall,
         )
+        Text(
+            text = state.drowsinessObservation?.let { observation ->
+                observation.score?.let { score ->
+                    String.format(
+                        Locale.US,
+                        "Drowsiness: %s | Score %.1f",
+                        observation.state.name.lowercase(),
+                        score,
+                    )
+                } ?: "Drowsiness: insufficient data"
+            } ?: "Drowsiness: unavailable",
+            color = Color.White,
+            style = MaterialTheme.typography.bodySmall,
+        )
+        Text(
+            text = state.riskAssessment?.let { assessment ->
+                val reasons = assessment.reasons.ifEmpty { listOf("none") }.joinToString(", ")
+                "Risk: ${assessment.riskState.name} | Reasons: $reasons"
+            } ?: "Risk: unavailable",
+            color = Color.White,
+            style = MaterialTheme.typography.bodySmall,
+        )
+        Text(
+            text = state.alertDecision?.let { decision ->
+                "Alert: L${decision.level.value} | " +
+                    if (decision.emitAudio) "device signal emitted" else "no new device signal"
+            } ?: "Alert: unavailable",
+            color = Color.White,
+            style = MaterialTheme.typography.bodySmall,
+        )
         state.featureError?.let { message ->
             Text(
                 text = "Feature error: $message",
@@ -317,6 +354,13 @@ private fun CameraStatusOverlay(
         state.headPoseError?.let { message ->
             Text(
                 text = "Head-pose error: $message",
+                color = MaterialTheme.colorScheme.errorContainer,
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
+        state.alertOutputError?.let { message ->
+            Text(
+                text = "Alert output: $message",
                 color = MaterialTheme.colorScheme.errorContainer,
                 style = MaterialTheme.typography.bodySmall,
             )
@@ -332,6 +376,48 @@ private fun CameraStatusOverlay(
             text = status.detail,
             color = Color.White.copy(alpha = 0.8f),
             style = MaterialTheme.typography.labelSmall,
+        )
+    }
+}
+
+@Composable
+private fun AlertBanner(
+    state: CameraPreviewState,
+    modifier: Modifier = Modifier,
+) {
+    val display = state.alertDisplay ?: return
+    if (!display.visible) return
+
+    val background = if (display.isHeld) {
+        Color(0xFF37474F)
+    } else {
+        when (display.level.value) {
+            3 -> Color(0xFFD32F2F)
+            2 -> Color(0xFFF57C00)
+            else -> Color(0xFFF9A825)
+        }
+    }
+    Column(
+        modifier = modifier
+            .background(background.copy(alpha = 0.94f), RoundedCornerShape(12.dp))
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        Text(
+            text = if (display.isHeld) {
+                "RECENT EVENT — CLEARED"
+            } else {
+                "ALERT L${display.level.value}"
+            },
+            color = Color.White,
+            fontWeight = FontWeight.Bold,
+            style = MaterialTheme.typography.titleMedium,
+        )
+        Text(
+            text = display.message,
+            color = Color.White,
+            style = MaterialTheme.typography.bodyMedium,
         )
     }
 }

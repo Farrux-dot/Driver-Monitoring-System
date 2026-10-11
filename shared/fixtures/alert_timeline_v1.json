@@ -1,0 +1,93 @@
+{
+  "contract_version": "1.0.0",
+  "fixture_id": "alert_timeline_v1",
+  "fixture_type": "alert_timeline",
+  "description": "Desktop-parity escalation, cooldown, duplicate suppression, and retained-warning timeline.",
+  "samples": [
+    {
+      "timestamp_s": 0.0,
+      "input": {"risk_state": "normal", "reasons": []},
+      "expected": {"alert_level": 0, "message": "", "show_visual": false, "emit_audio": false, "display_level": 0, "display_message": "", "display_visible": false, "display_is_held": false}
+    },
+    {
+      "timestamp_s": 1.0,
+      "input": {"risk_state": "distracted", "reasons": ["looking_away"]},
+      "expected": {"alert_level": 1, "message": "Driver attention observation: head turned away", "show_visual": true, "emit_audio": false, "display_level": 1, "display_message": "Driver attention observation: head turned away", "display_visible": true, "display_is_held": false}
+    },
+    {
+      "timestamp_s": 3.9,
+      "input": {"risk_state": "distracted", "reasons": ["looking_away"]},
+      "expected": {"alert_level": 1, "message": "Driver attention observation: head turned away", "show_visual": true, "emit_audio": false, "display_level": 1, "display_message": "Driver attention observation: head turned away", "display_visible": true, "display_is_held": false}
+    },
+    {
+      "timestamp_s": 4.0,
+      "input": {"risk_state": "distracted", "reasons": ["looking_away"]},
+      "expected": {"alert_level": 2, "message": "Driver attention observation: head turned away", "show_visual": true, "emit_audio": true, "display_level": 2, "display_message": "Driver attention observation: head turned away", "display_visible": true, "display_is_held": false}
+    },
+    {
+      "timestamp_s": 4.1,
+      "input": {"risk_state": "distracted", "reasons": ["looking_away"]},
+      "expected": {"alert_level": 2, "message": "Driver attention observation: head turned away", "show_visual": true, "emit_audio": false, "display_level": 2, "display_message": "Driver attention observation: head turned away", "display_visible": true, "display_is_held": false}
+    },
+    {
+      "timestamp_s": 8.0,
+      "input": {"risk_state": "high_risk", "reasons": ["continuous_looking_away"]},
+      "expected": {"alert_level": 3, "message": "High-risk driver-state observation", "show_visual": true, "emit_audio": true, "display_level": 3, "display_message": "High-risk driver-state observation", "display_visible": true, "display_is_held": false}
+    },
+    {
+      "timestamp_s": 11.9,
+      "input": {"risk_state": "high_risk", "reasons": ["continuous_looking_away"]},
+      "expected": {"alert_level": 3, "message": "High-risk driver-state observation", "show_visual": true, "emit_audio": false, "display_level": 3, "display_message": "High-risk driver-state observation", "display_visible": true, "display_is_held": false}
+    },
+    {
+      "timestamp_s": 12.0,
+      "input": {"risk_state": "high_risk", "reasons": ["continuous_looking_away"]},
+      "expected": {"alert_level": 3, "message": "High-risk driver-state observation", "show_visual": true, "emit_audio": true, "display_level": 3, "display_message": "High-risk driver-state observation", "display_visible": true, "display_is_held": false}
+    },
+    {
+      "timestamp_s": 13.0,
+      "input": {"risk_state": "normal", "reasons": []},
+      "expected": {"alert_level": 0, "message": "", "show_visual": false, "emit_audio": false, "display_level": 3, "display_message": "High-risk driver-state observation", "display_visible": true, "display_is_held": true}
+    },
+    {
+      "timestamp_s": 14.9,
+      "input": {"risk_state": "normal", "reasons": []},
+      "expected": {"alert_level": 0, "message": "", "show_visual": false, "emit_audio": false, "display_level": 3, "display_message": "High-risk driver-state observation", "display_visible": true, "display_is_held": true}
+    },
+    {
+      "timestamp_s": 15.0,
+      "input": {"risk_state": "normal", "reasons": []},
+      "expected": {"alert_level": 0, "message": "", "show_visual": false, "emit_audio": false, "display_level": 0, "display_message": "", "display_visible": false, "display_is_held": false}
+    },
+    {
+      "timestamp_s": 16.0,
+      "input": {"risk_state": "face_not_detected", "reasons": ["sustained_face_absence"]},
+      "expected": {"alert_level": 1, "message": "Driver face not detected", "show_visual": true, "emit_audio": false, "display_level": 1, "display_message": "Driver face not detected", "display_visible": true, "display_is_held": false}
+    },
+    {
+      "timestamp_s": 19.0,
+      "input": {"risk_state": "face_not_detected", "reasons": ["sustained_face_absence"]},
+      "expected": {"alert_level": 2, "message": "Driver face not detected", "show_visual": true, "emit_audio": false, "display_level": 2, "display_message": "Driver face not detected", "display_visible": true, "display_is_held": false}
+    },
+    {
+      "timestamp_s": 22.0,
+      "input": {"risk_state": "face_not_detected", "reasons": ["sustained_face_absence"]},
+      "expected": {"alert_level": 2, "message": "Driver face not detected", "show_visual": true, "emit_audio": true, "display_level": 2, "display_message": "Driver face not detected", "display_visible": true, "display_is_held": false}
+    },
+    {
+      "timestamp_s": 22.1,
+      "input": {"risk_state": "face_not_detected", "reasons": ["sustained_face_absence"]},
+      "expected": {"alert_level": 2, "message": "Driver face not detected", "show_visual": true, "emit_audio": false, "display_level": 2, "display_message": "Driver face not detected", "display_visible": true, "display_is_held": false}
+    },
+    {
+      "timestamp_s": 23.0,
+      "input": {"risk_state": "monitoring_limited", "reasons": ["insufficient_eye_data"]},
+      "expected": {"alert_level": 0, "message": "", "show_visual": false, "emit_audio": false, "display_level": 2, "display_message": "Driver face not detected", "display_visible": true, "display_is_held": true}
+    },
+    {
+      "timestamp_s": 25.0,
+      "input": {"risk_state": "monitoring_limited", "reasons": ["insufficient_eye_data"]},
+      "expected": {"alert_level": 0, "message": "", "show_visual": false, "emit_audio": false, "display_level": 0, "display_message": "", "display_visible": false, "display_is_held": false}
+    }
+  ]
+}

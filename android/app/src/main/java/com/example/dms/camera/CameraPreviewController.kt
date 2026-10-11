@@ -22,14 +22,24 @@ import androidx.core.view.doOnLayout
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import com.example.dms.alerts.AndroidAlertSignalEmitter
+import com.example.dms.core.alerts.AlertDecision
+import com.example.dms.core.alerts.AlertDisplayState
+import com.example.dms.core.alerts.AlertManager
+import com.example.dms.core.alerts.VisualAlertLatch
+import com.example.dms.core.contracts.RiskState
 import com.example.dms.core.features.FacialFeatureMetrics
 import com.example.dms.core.features.HeadPose
 import com.example.dms.core.features.NormalizedLandmark
 import com.example.dms.core.features.measureFacialFeatures
 import com.example.dms.core.monitoring.DistractionObservation
 import com.example.dms.core.monitoring.DistractionTracker
+import com.example.dms.core.monitoring.DrowsinessAssessor
+import com.example.dms.core.monitoring.DrowsinessObservation
 import com.example.dms.core.monitoring.DriverTemporalMonitor
 import com.example.dms.core.monitoring.DriverTemporalObservation
+import com.example.dms.core.monitoring.RiskAssessment
+import com.example.dms.core.monitoring.RiskEngine
 import com.example.dms.vision.FaceLandmarkDetection
 import com.example.dms.vision.FaceLandmarkerProcessor
 import com.example.dms.vision.OpenCvHeadPoseEstimator
@@ -62,8 +72,13 @@ internal data class CameraPreviewState(
     val temporalObservation: DriverTemporalObservation? = null,
     val headPose: HeadPose? = null,
     val distractionObservation: DistractionObservation? = null,
+    val drowsinessObservation: DrowsinessObservation? = null,
+    val riskAssessment: RiskAssessment? = null,
+    val alertDecision: AlertDecision? = null,
+    val alertDisplay: AlertDisplayState? = null,
     val featureError: String? = null,
     val headPoseError: String? = null,
+    val alertOutputError: String? = null,
     val landmarkInferenceLatencyMs: Double? = null,
     val landmarkError: String? = null,
     val errorMessage: String? = null,
@@ -94,6 +109,11 @@ internal class CameraPreviewController(
     private val faceLandmarkerProcessor = FaceLandmarkerProcessor(appContext)
     private val temporalMonitor = DriverTemporalMonitor()
     private val distractionTracker = DistractionTracker()
+    private val drowsinessAssessor = DrowsinessAssessor()
+    private val riskEngine = RiskEngine()
+    private val alertManager = AlertManager()
+    private val visualAlertLatch = VisualAlertLatch()
+    private val alertSignalEmitter = AndroidAlertSignalEmitter(appContext)
     private val lifecycleObserver = LifecycleEventObserver { _, event ->
         if (event == Lifecycle.Event.ON_STOP && !closed.get()) {
             val timestampSeconds = SystemClock.elapsedRealtimeNanos() / NANOS_PER_SECOND
@@ -104,6 +124,12 @@ internal class CameraPreviewController(
                     timestampSeconds = timestampSeconds,
                 )
                 distractionTracker.markCameraUnavailable(timestampSeconds)
+                val inactiveDecision = alertManager.update(
+                    RiskAssessment(RiskState.MONITORING_LIMITED, listOf("camera_inactive")),
+                    timestampSeconds,
+                )
+                visualAlertLatch.update(inactiveDecision, timestampSeconds)
+                alertSignalEmitter.cancel()
             }
         }
     }
@@ -221,8 +247,13 @@ internal class CameraPreviewController(
         var temporalObservation: DriverTemporalObservation? = null
         var headPose: HeadPose? = null
         var distractionObservation: DistractionObservation? = null
+        var drowsinessObservation: DrowsinessObservation? = null
+        var riskAssessment: RiskAssessment? = null
+        var alertDecision: AlertDecision? = null
+        var alertDisplay: AlertDisplayState? = null
         var featureError: String? = null
         var headPoseError: String? = null
+        var alertOutputError: String? = null
         var landmarkError: String? = null
         var sourceTransform: OutputTransform? = null
 
@@ -278,17 +309,52 @@ internal class CameraPreviewController(
                 lastLandmarkError = landmarkError
             }
         } finally {
-            val analysisFinishedAt = SystemClock.elapsedRealtimeNanos()
-            temporalObservation = temporalMonitor.update(
+            val temporal = temporalMonitor.update(
                 averageEar = featureMetrics?.eyes?.averageEar,
                 openingRatio = featureMetrics?.mouth?.openingRatio,
                 timestampSeconds = analysisStartedAt / NANOS_PER_SECOND,
             )
-            distractionObservation = distractionTracker.update(
-                faceDetected = detection?.landmarks?.isNotEmpty() == true,
-                pose = headPose,
-                timestampSeconds = analysisStartedAt / NANOS_PER_SECOND,
+            temporalObservation = temporal
+            val timestampSeconds = analysisStartedAt / NANOS_PER_SECOND
+            val distraction = if (landmarkError == null) {
+                distractionTracker.update(
+                    faceDetected = detection?.landmarks?.isNotEmpty() == true,
+                    pose = headPose,
+                    timestampSeconds = timestampSeconds,
+                )
+            } else {
+                // An inference failure is unavailable evidence, not proof that
+                // the driver's face is absent.
+                distractionTracker.update(
+                    faceDetected = true,
+                    pose = null,
+                    timestampSeconds = timestampSeconds,
+                )
+            }
+            distractionObservation = distraction
+            val drowsiness = drowsinessAssessor.evaluate(temporal)
+            drowsinessObservation = drowsiness
+            val risk = riskEngine.evaluate(
+                drowsiness = drowsiness,
+                distraction = distraction,
+                yawn = temporal.yawn,
             )
+            riskAssessment = risk
+            val alert = alertManager.update(risk, timestampSeconds)
+            alertDecision = alert
+            alertDisplay = visualAlertLatch.update(alert, timestampSeconds)
+            if (alert.emitAudio) {
+                val signal = alertSignalEmitter.emit(alert.level)
+                if (!signal.audioStarted || !signal.vibrationStarted) {
+                    alertOutputError = buildString {
+                        if (!signal.audioStarted) append("Audio output unavailable")
+                        if (!signal.audioStarted && !signal.vibrationStarted) append("; ")
+                        if (!signal.vibrationStarted) append("Vibration output unavailable")
+                    }
+                    Log.w(TAG, alertOutputError)
+                }
+            }
+            val analysisFinishedAt = SystemClock.elapsedRealtimeNanos()
             val analyzedFps = analyzedFpsEstimator.record(analysisFinishedAt)
             val latencyMs = (analysisFinishedAt - analysisStartedAt) / NANOS_PER_MILLISECOND
             framesAnalyzed += 1
@@ -313,8 +379,13 @@ internal class CameraPreviewController(
                     temporalObservation = temporalObservation,
                     headPose = headPose,
                     distractionObservation = distractionObservation,
+                    drowsinessObservation = drowsinessObservation,
+                    riskAssessment = riskAssessment,
+                    alertDecision = alertDecision,
+                    alertDisplay = alertDisplay,
                     featureError = featureError,
                     headPoseError = headPoseError,
+                    alertOutputError = alertOutputError,
                     landmarkInferenceLatencyMs = detection?.inferenceLatencyMs,
                     landmarkError = landmarkError,
                 )
@@ -394,7 +465,10 @@ internal class CameraPreviewController(
         if (preview != null && analysis != null) {
             cameraProvider?.unbind(preview, analysis)
         }
-        analysisExecutor.execute { faceLandmarkerProcessor.close() }
+        analysisExecutor.execute {
+            faceLandmarkerProcessor.close()
+            alertSignalEmitter.close()
+        }
         analysisExecutor.shutdown()
         Log.i(TAG, "Camera preview controller closed")
     }

@@ -6,10 +6,10 @@ import org.junit.Test
 
 class FoundationStatusTest {
     @Test
-    fun milestoneSevenDoesNotClaimRiskAlertsAreImplemented() {
+    fun milestoneEightDoesNotClaimSessionLoggingIsImplemented() {
         val status = foundationStatus()
 
-        assertEquals("Android Milestone 7", status.milestone)
-        assertTrue(status.detail.contains("no risk alerts yet"))
+        assertEquals("Android Milestone 8", status.milestone)
+        assertTrue(status.detail.contains("no session logging yet"))
     }
 }
