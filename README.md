@@ -46,6 +46,11 @@ Android `0.10.0` implements Milestone 11 lifecycle and permission safety:
 foreground-only camera processing, rotation-safe controller recreation,
 interruption-aware recording finalization, permission/error recovery, resource
 release, duplicate-start protection, and interrupted JSONL-tail recovery.
+Android `0.11.0` implements Milestone 12 performance instrumentation: live and
+structured capture/analyzed FPS, inference, processing and capture-to-decision
+latency, estimated backpressure skips, process memory/CPU, battery, and thermal
+diagnostics plus a reproducible physical-device probe procedure. Validated DMS
+feature, temporal, risk, and alert behavior is unchanged.
 See
 `docs/android_toolchain.md`,
 `docs/android_contracts.md`, `docs/android_camerax.md`, and
@@ -54,7 +59,10 @@ See
 `docs/android_head_pose_distraction.md`, `docs/android_risk_alerts.md`, and
 `docs/android_eye_state_diagnostic.md`, plus
 `docs/android_drowsiness_recovery.md`, `docs/android_session_recording.md`, and
-`docs/android_ui_v1.md`, plus `docs/android_lifecycle_permissions.md`.
+`docs/android_ui_v1.md`, `docs/android_lifecycle_permissions.md`, and
+`docs/android_performance_validation.md`. The initial Samsung SM-A336B
+measurement report is in
+`docs/android_performance_results_sm_a336b_2026-10-12.md`.
 
 Open the `android` directory in Android Studio to run the Android app. The first
 launch requests camera permission; frames remain on the device and are neither

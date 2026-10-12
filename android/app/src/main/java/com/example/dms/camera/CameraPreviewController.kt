@@ -43,6 +43,10 @@ import com.example.dms.core.monitoring.DriverTemporalMonitor
 import com.example.dms.core.monitoring.DriverTemporalObservation
 import com.example.dms.core.monitoring.RiskAssessment
 import com.example.dms.core.monitoring.RiskEngine
+import com.example.dms.performance.DevicePerformanceSampler
+import com.example.dms.performance.DevicePerformanceSnapshot
+import com.example.dms.performance.FrameGapEstimator
+import com.example.dms.performance.captureToDecisionLatencyMs
 import com.example.dms.vision.FaceLandmarkDetection
 import com.example.dms.vision.FaceLandmarkerProcessor
 import com.example.dms.vision.OpenCvHeadPoseEstimator
@@ -67,7 +71,10 @@ internal data class CameraPreviewState(
     val frameWidth: Int = 0,
     val frameHeight: Int = 0,
     val analysisLatencyMs: Double = 0.0,
+    val decisionLatencyMs: Double? = null,
     val framesAnalyzed: Long = 0,
+    val estimatedSkippedFrames: Long = 0,
+    val devicePerformance: DevicePerformanceSnapshot = DevicePerformanceSnapshot(),
     val faceDetected: Boolean = false,
     val landmarks: List<NormalizedLandmark> = emptyList(),
     val previewLandmarks: List<PreviewPoint> = emptyList(),
@@ -110,6 +117,8 @@ internal class CameraPreviewController(
     }
     private val captureFpsEstimator = FrameRateEstimator()
     private val analyzedFpsEstimator = FrameRateEstimator()
+    private val frameGapEstimator = FrameGapEstimator(NOMINAL_CAMERA_FPS)
+    private val devicePerformanceSampler = DevicePerformanceSampler(appContext)
     private val faceLandmarkerProcessor = FaceLandmarkerProcessor(appContext)
     private val temporalMonitor = DriverTemporalMonitor()
     private val distractionTracker = DistractionTracker()
@@ -148,6 +157,7 @@ internal class CameraPreviewController(
     private var analysisUseCase: ImageAnalysis? = null
     private var framesAnalyzed = 0L
     private var lastPublishedAtNanos = 0L
+    private var lastPerformanceSequenceLogged = 0L
     private var lastLandmarkError: String? = null
     private var lastFeatureError: String? = null
     private var lastHeadPoseError: String? = null
@@ -240,6 +250,7 @@ internal class CameraPreviewController(
         val analysisStartedAt = SystemClock.elapsedRealtimeNanos()
         val frameTimestampNanos = image.imageInfo.timestamp
         val captureFps = captureFpsEstimator.record(frameTimestampNanos)
+        val estimatedSkippedFrames = frameGapEstimator.record(frameTimestampNanos)
         val rotationDegrees = image.imageInfo.rotationDegrees
         val dimensions = orientedFrameDimensions(
             width = image.width,
@@ -371,6 +382,13 @@ internal class CameraPreviewController(
             val analysisFinishedAt = SystemClock.elapsedRealtimeNanos()
             val analyzedFps = analyzedFpsEstimator.record(analysisFinishedAt)
             val latencyMs = (analysisFinishedAt - analysisStartedAt) / NANOS_PER_MILLISECOND
+            val decisionLatencyMs = captureToDecisionLatencyMs(
+                decisionTimestampNanos = analysisFinishedAt,
+                frameTimestampNanos = frameTimestampNanos,
+            )
+            val devicePerformance = devicePerformanceSampler.sampleIfDue(
+                (analysisFinishedAt / NANOS_PER_MILLISECOND).toLong(),
+            )
             framesAnalyzed += 1
 
             val state = CameraPreviewState(
@@ -381,7 +399,10 @@ internal class CameraPreviewController(
                 frameWidth = dimensions.width,
                 frameHeight = dimensions.height,
                 analysisLatencyMs = latencyMs,
+                decisionLatencyMs = decisionLatencyMs,
                 framesAnalyzed = framesAnalyzed,
+                estimatedSkippedFrames = estimatedSkippedFrames,
+                devicePerformance = devicePerformance,
                 faceDetected = detection?.landmarks?.isNotEmpty() == true,
                 landmarks = detection?.landmarks.orEmpty(),
                 featureMetrics = featureMetrics,
@@ -398,6 +419,27 @@ internal class CameraPreviewController(
                 landmarkInferenceLatencyMs = detection?.inferenceLatencyMs,
                 landmarkError = landmarkError,
             )
+
+            if (devicePerformance.sequence > lastPerformanceSequenceLogged) {
+                lastPerformanceSequenceLogged = devicePerformance.sequence
+                Log.i(
+                    PERFORMANCE_TAG,
+                    "sample=${devicePerformance.sequence} " +
+                        "capture_fps=$captureFps analyzed_fps=$analyzedFps " +
+                        "inference_ms=${detection?.inferenceLatencyMs} " +
+                        "processing_ms=$latencyMs decision_ms=$decisionLatencyMs " +
+                        "pss_mb=${devicePerformance.totalPssMb} " +
+                        "native_heap_mb=${devicePerformance.nativeHeapMb} " +
+                        "cpu_pct=${devicePerformance.processCpuPercent} " +
+                        "battery_pct=${devicePerformance.batteryPercent} " +
+                        "battery_current_ma=${devicePerformance.batteryCurrentMa} " +
+                        "charging=${devicePerformance.charging} " +
+                        "thermal=${devicePerformance.thermalStatus} " +
+                        "skipped_estimate=$estimatedSkippedFrames " +
+                        "frames_analyzed=$framesAnalyzed " +
+                        "risk=${riskAssessment.riskState} alert=L${alertDecision.level.value}",
+                )
+            }
 
             // ImageProxy must always close, including after future inference errors.
             image.close()
@@ -507,8 +549,10 @@ internal class CameraPreviewController(
         const val TAG = "DmsCamera"
         const val TARGET_WIDTH = 1280
         const val TARGET_HEIGHT = 720
+        const val NOMINAL_CAMERA_FPS = 30.0
         const val NANOS_PER_MILLISECOND = 1_000_000.0
         const val NANOS_PER_SECOND = 1_000_000_000.0
         const val UI_UPDATE_INTERVAL_NANOS = 66_666_667L
+        const val PERFORMANCE_TAG = "DmsPerformance"
     }
 }

@@ -355,10 +355,12 @@ private fun CameraPreviewState.toRecordingSnapshot(
         performance = PerformanceObservationV1(
             captureFps = captureFps.takeIf { it > 0.0 },
             analyzedFps = analyzedFps.takeIf { it > 0.0 },
-            endToEndLatencyMs = analysisLatencyMs.takeIf { it >= 0.0 },
+            endToEndLatencyMs = decisionLatencyMs
+                ?: analysisLatencyMs.takeIf { it >= 0.0 },
             inferenceLatencyMs = landmarkInferenceLatencyMs,
-            // CameraX does not expose frames discarded by KEEP_ONLY_LATEST.
-            droppedOrSkippedFrames = 0L,
+            // CameraX does not expose an authoritative KEEP_ONLY_LATEST
+            // discard counter; this is a documented timestamp-gap estimate.
+            droppedOrSkippedFrames = estimatedSkippedFrames,
         ),
     )
 }

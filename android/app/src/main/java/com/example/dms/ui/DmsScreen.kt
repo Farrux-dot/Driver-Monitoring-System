@@ -344,7 +344,23 @@ private fun DeveloperDiagnostics(state: DmsUiState) {
         DiagnosticRow("Risk reasons", camera.riskAssessment?.reasons?.joinToString { humanReadableReason(it) }?.ifBlank { "None" } ?: "None")
         DiagnosticRow("Alert", "L${camera.alertDecision?.level?.value ?: 0}${if (camera.alertDisplay?.isHeld == true) " · visual history" else ""}")
         DiagnosticRow("Capture / analyzed", "${formatNumber(camera.captureFps, 1)} / ${formatNumber(camera.analyzedFps, 1)} FPS")
-        DiagnosticRow("Inference / pipeline", "${formatNumber(camera.landmarkInferenceLatencyMs, 1)} / ${formatNumber(camera.analysisLatencyMs, 1)} ms")
+        DiagnosticRow("Inference / processing", "${formatNumber(camera.landmarkInferenceLatencyMs, 1)} / ${formatNumber(camera.analysisLatencyMs, 1)} ms")
+        DiagnosticRow("Capture-to-decision", "${formatNumber(camera.decisionLatencyMs, 1)} ms")
+        DiagnosticRow("Skipped estimate", "${camera.estimatedSkippedFrames}")
+        DiagnosticRow(
+            "Memory PSS / native",
+            "${formatNumber(camera.devicePerformance.totalPssMb, 1)} / ${formatNumber(camera.devicePerformance.nativeHeapMb, 1)} MB",
+        )
+        DiagnosticRow("Process CPU", "${formatNumber(camera.devicePerformance.processCpuPercent, 1)}%")
+        DiagnosticRow(
+            "Battery",
+            "${camera.devicePerformance.batteryPercent?.let { "$it%" } ?: "—"} · " +
+                if (camera.devicePerformance.charging == true) "charging" else "not charging",
+        )
+        DiagnosticRow(
+            "Battery current / thermal",
+            "${formatNumber(camera.devicePerformance.batteryCurrentMa, 2)} mA · ${camera.devicePerformance.thermalStatus}",
+        )
         DiagnosticRow("Frame", "${camera.frameWidth}×${camera.frameHeight} · ${camera.rotationDegrees}° · #${camera.framesAnalyzed}")
         DiagnosticRow(
             "Recording",
