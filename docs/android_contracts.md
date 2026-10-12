@@ -68,8 +68,9 @@ score, precedence, reason-code, escalation, cooldown, and retention cases.
 - Head pose uses OpenCV camera axes X right, Y down, Z forward and canonical
   Euler angles in `[-180, 180)`.
 - Rule-engine output is nested and explicitly not an ML ground-truth label.
-- Existing Desktop JSONL output is unchanged. The mapping to canonical v1 is
-  documented for the later session-logging milestone.
+- Existing Desktop JSONL output remains unchanged. Android Milestone 9 writes
+  the canonical v1 session-start and observation records directly, using the
+  documented mapping when Desktop and Android datasets are analyzed together.
 - At Milestone 2 the Android MediaPipe model asset was intentionally left
   unpinned. Milestone 4 now records its immutable source, version, license,
   byte size, SHA-256 checksum, and Tasks Vision dependency in

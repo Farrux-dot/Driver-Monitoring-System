@@ -6,11 +6,11 @@ import org.junit.Test
 
 class FoundationStatusTest {
     @Test
-    fun milestoneEightDoesNotClaimSessionLoggingIsImplemented() {
+    fun milestoneNineDescribesOptionalPrivacyConsciousRecording() {
         val status = foundationStatus()
 
-        assertEquals("Android Milestone 8", status.milestone)
-        assertTrue(status.detail.contains("Pixel-corrected eye geometry"))
-        assertTrue(status.detail.contains("no session logging yet"))
+        assertEquals("Android Milestone 9", status.milestone)
+        assertTrue(status.detail.contains("optional derived-data JSONL recording"))
+        assertTrue(status.detail.contains("no raw video or audio"))
     }
 }

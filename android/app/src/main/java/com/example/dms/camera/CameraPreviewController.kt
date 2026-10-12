@@ -98,6 +98,7 @@ internal class CameraPreviewController(
     private val lifecycleOwner: LifecycleOwner,
     private val previewView: PreviewView,
     private val onStateChanged: (CameraPreviewState) -> Unit,
+    private val onObservationAnalyzed: (CameraPreviewState, Long, Long) -> Unit = { _, _, _ -> },
 ) : AutoCloseable {
     private val appContext = context.applicationContext
     private val mainExecutor = ContextCompat.getMainExecutor(appContext)
@@ -235,7 +236,8 @@ internal class CameraPreviewController(
 
     private fun analyzeFrame(image: ImageProxy) {
         val analysisStartedAt = SystemClock.elapsedRealtimeNanos()
-        val captureFps = captureFpsEstimator.record(image.imageInfo.timestamp)
+        val frameTimestampNanos = image.imageInfo.timestamp
+        val captureFps = captureFpsEstimator.record(frameTimestampNanos)
         val rotationDegrees = image.imageInfo.rotationDegrees
         val dimensions = orientedFrameDimensions(
             width = image.width,
@@ -366,36 +368,48 @@ internal class CameraPreviewController(
             val latencyMs = (analysisFinishedAt - analysisStartedAt) / NANOS_PER_MILLISECOND
             framesAnalyzed += 1
 
+            val state = CameraPreviewState(
+                status = CameraPreviewStatus.ACTIVE,
+                captureFps = captureFps,
+                analyzedFps = analyzedFps,
+                rotationDegrees = rotationDegrees,
+                frameWidth = dimensions.width,
+                frameHeight = dimensions.height,
+                analysisLatencyMs = latencyMs,
+                framesAnalyzed = framesAnalyzed,
+                faceDetected = detection?.landmarks?.isNotEmpty() == true,
+                landmarks = detection?.landmarks.orEmpty(),
+                featureMetrics = featureMetrics,
+                temporalObservation = temporalObservation,
+                headPose = headPose,
+                distractionObservation = distractionObservation,
+                drowsinessObservation = drowsinessObservation,
+                riskAssessment = riskAssessment,
+                alertDecision = alertDecision,
+                alertDisplay = alertDisplay,
+                featureError = featureError,
+                headPoseError = headPoseError,
+                alertOutputError = alertOutputError,
+                landmarkInferenceLatencyMs = detection?.inferenceLatencyMs,
+                landmarkError = landmarkError,
+            )
+
             // ImageProxy must always close, including after future inference errors.
             image.close()
 
+            try {
+                onObservationAnalyzed(
+                    state,
+                    (analysisFinishedAt / NANOS_PER_MILLISECOND).toLong(),
+                    (frameTimestampNanos / NANOS_PER_MILLISECOND).toLong(),
+                )
+            } catch (error: RuntimeException) {
+                // Recording is optional and must never interrupt driver monitoring.
+                Log.e(TAG, "Could not enqueue the optional recording observation", error)
+            }
+
             if (analysisFinishedAt - lastPublishedAtNanos >= UI_UPDATE_INTERVAL_NANOS) {
                 lastPublishedAtNanos = analysisFinishedAt
-                val state = CameraPreviewState(
-                    status = CameraPreviewStatus.ACTIVE,
-                    captureFps = captureFps,
-                    analyzedFps = analyzedFps,
-                    rotationDegrees = rotationDegrees,
-                    frameWidth = dimensions.width,
-                    frameHeight = dimensions.height,
-                    analysisLatencyMs = latencyMs,
-                    framesAnalyzed = framesAnalyzed,
-                    faceDetected = detection?.landmarks?.isNotEmpty() == true,
-                    landmarks = detection?.landmarks.orEmpty(),
-                    featureMetrics = featureMetrics,
-                    temporalObservation = temporalObservation,
-                    headPose = headPose,
-                    distractionObservation = distractionObservation,
-                    drowsinessObservation = drowsinessObservation,
-                    riskAssessment = riskAssessment,
-                    alertDecision = alertDecision,
-                    alertDisplay = alertDisplay,
-                    featureError = featureError,
-                    headPoseError = headPoseError,
-                    alertOutputError = alertOutputError,
-                    landmarkInferenceLatencyMs = detection?.inferenceLatencyMs,
-                    landmarkError = landmarkError,
-                )
                 if (sourceTransform == null) {
                     publish(state)
                 } else {

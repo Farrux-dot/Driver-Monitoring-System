@@ -3,6 +3,7 @@ package com.example.dms
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Bundle
+import android.os.SystemClock
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -13,12 +14,17 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -27,6 +33,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -43,7 +50,11 @@ import androidx.lifecycle.LifecycleOwner
 import com.example.dms.camera.CameraPreviewController
 import com.example.dms.camera.CameraPreviewState
 import com.example.dms.camera.CameraPreviewStatus
+import com.example.dms.recording.AndroidRecordingController
+import com.example.dms.recording.RecordingPhase
+import com.example.dms.recording.RecordingUiState
 import java.util.Locale
+import kotlinx.coroutines.delay
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -111,18 +122,45 @@ private fun CameraPreviewScreen(lifecycleOwner: LifecycleOwner) {
         }
     }
     var cameraState by remember { mutableStateOf(CameraPreviewState()) }
-    val cameraController = remember(previewView, lifecycleOwner) {
+    var recordingState by remember { mutableStateOf(RecordingUiState()) }
+    var subjectId by rememberSaveable { mutableStateOf("Driver_01") }
+    var elapsedRecordingMs by remember { mutableStateOf(0L) }
+    val recordingController = remember(context) {
+        AndroidRecordingController(context) { recordingState = it }
+    }
+    val exportLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/x-ndjson"),
+        onResult = { destination ->
+            if (destination != null) recordingController.exportSelected(destination)
+        },
+    )
+    val cameraController = remember(previewView, lifecycleOwner, recordingController) {
         CameraPreviewController(
             context = context,
             lifecycleOwner = lifecycleOwner,
             previewView = previewView,
             onStateChanged = { cameraState = it },
+            onObservationAnalyzed = recordingController::record,
         )
     }
 
+    DisposableEffect(recordingController) {
+        onDispose { recordingController.close() }
+    }
     DisposableEffect(cameraController) {
         cameraController.start()
         onDispose { cameraController.close() }
+    }
+    LaunchedEffect(recordingState.phase, recordingState.startedAtMonotonicMs) {
+        val startedAt = recordingState.startedAtMonotonicMs
+        if (recordingState.phase == RecordingPhase.RECORDING && startedAt != null) {
+            while (true) {
+                elapsedRecordingMs = (SystemClock.elapsedRealtime() - startedAt).coerceAtLeast(0)
+                delay(250)
+            }
+        } else {
+            elapsedRecordingMs = 0
+        }
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
@@ -141,13 +179,173 @@ private fun CameraPreviewScreen(lifecycleOwner: LifecycleOwner) {
                 .fillMaxWidth()
                 .padding(12.dp),
         )
-        AlertBanner(
-            state = cameraState,
+        Column(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
                 .padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            AlertBanner(
+                state = cameraState,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            RecordingControls(
+                subjectId = subjectId,
+                onSubjectIdChanged = { subjectId = it },
+                state = recordingState,
+                elapsedRecordingMs = elapsedRecordingMs,
+                onStart = { recordingController.start(subjectId, cameraState) },
+                onStop = recordingController::stop,
+                onExport = {
+                    val fileName = recordingState.selectedExportSession?.file?.name
+                        ?: "dms-session.jsonl"
+                    exportLauncher.launch(fileName)
+                },
+                onSelectOlder = recordingController::selectOlderExportSession,
+                onSelectNewer = recordingController::selectNewerExportSession,
+            )
+        }
+    }
+}
+
+@Composable
+private fun RecordingControls(
+    subjectId: String,
+    onSubjectIdChanged: (String) -> Unit,
+    state: RecordingUiState,
+    elapsedRecordingMs: Long,
+    onStart: () -> Unit,
+    onStop: () -> Unit,
+    onExport: () -> Unit,
+    onSelectOlder: () -> Unit,
+    onSelectNewer: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val isRecording = state.phase == RecordingPhase.RECORDING
+    val isIdle = state.phase == RecordingPhase.IDLE
+    Column(
+        modifier = modifier
+            .background(Color.Black.copy(alpha = 0.76f), RoundedCornerShape(12.dp))
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(
+            text = "Research data recording",
+            color = Color.White,
+            fontWeight = FontWeight.Bold,
+            style = MaterialTheme.typography.titleSmall,
         )
+        if (isRecording) {
+            Text(
+                text = String.format(
+                    Locale.US,
+                    "● RECORDING  %02d:%02d",
+                    elapsedRecordingMs / 60_000,
+                    (elapsedRecordingMs / 1_000) % 60,
+                ),
+                color = Color(0xFFFF5252),
+                fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.bodyLarge,
+            )
+            Text(
+                text = "Subject: ${state.activeSession?.subjectId.orEmpty()} | " +
+                    "Session: ${state.activeSession?.sessionId.orEmpty()}",
+                color = Color.White,
+                style = MaterialTheme.typography.bodySmall,
+            )
+        } else {
+            OutlinedTextField(
+                value = subjectId,
+                onValueChange = onSubjectIdChanged,
+                modifier = Modifier.fillMaxWidth(),
+                enabled = isIdle,
+                singleLine = true,
+                label = { Text("Subject ID") },
+                supportingText = { Text("Use a pseudonymous ID, not a driver name") },
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedTextColor = Color.White,
+                    unfocusedTextColor = Color.White,
+                    disabledTextColor = Color.White.copy(alpha = 0.65f),
+                    focusedLabelColor = Color.White,
+                    unfocusedLabelColor = Color.White.copy(alpha = 0.8f),
+                    focusedBorderColor = Color.White,
+                    unfocusedBorderColor = Color.White.copy(alpha = 0.7f),
+                    cursorColor = Color.White,
+                    focusedSupportingTextColor = Color.White.copy(alpha = 0.75f),
+                    unfocusedSupportingTextColor = Color.White.copy(alpha = 0.75f),
+                ),
+            )
+        }
+
+        Button(
+            onClick = if (isRecording) onStop else onStart,
+            modifier = Modifier.fillMaxWidth(),
+            enabled = if (isRecording) true else isIdle && subjectId.isNotBlank(),
+            colors = if (isRecording) {
+                ButtonDefaults.buttonColors(containerColor = Color(0xFFD32F2F))
+            } else {
+                ButtonDefaults.buttonColors()
+            },
+        ) {
+            Text(
+                when (state.phase) {
+                    RecordingPhase.IDLE -> "Start Recording"
+                    RecordingPhase.STARTING -> "Starting…"
+                    RecordingPhase.RECORDING -> "Stop Recording"
+                    RecordingPhase.STOPPING -> "Saving…"
+                },
+            )
+        }
+
+        state.selectedExportSession?.let { selected ->
+            Text(
+                text = "Saved log ${state.selectedExportIndex + 1}/${state.savedSessions.size}: " +
+                    selected.file.name,
+                color = Color.White,
+                style = MaterialTheme.typography.labelSmall,
+            )
+        }
+        if (state.savedSessions.size > 1) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                OutlinedButton(
+                    onClick = onSelectNewer,
+                    modifier = Modifier.weight(1f),
+                    enabled = isIdle && state.selectedExportIndex > 0,
+                ) {
+                    Text("Newer")
+                }
+                OutlinedButton(
+                    onClick = onSelectOlder,
+                    modifier = Modifier.weight(1f),
+                    enabled = isIdle && state.selectedExportIndex < state.savedSessions.lastIndex,
+                ) {
+                    Text("Older")
+                }
+            }
+        }
+        OutlinedButton(
+            onClick = onExport,
+            modifier = Modifier.fillMaxWidth(),
+            enabled = isIdle && state.selectedExportSession != null,
+        ) {
+            Text("Export Selected Log")
+        }
+        Text(
+            text = state.statusMessage ?: "Monitoring is active; recording is optional.",
+            color = Color.White.copy(alpha = 0.86f),
+            style = MaterialTheme.typography.labelSmall,
+        )
+        state.errorMessage?.let { message ->
+            Text(
+                text = message,
+                color = MaterialTheme.colorScheme.errorContainer,
+                style = MaterialTheme.typography.labelSmall,
+            )
+        }
     }
 }
 

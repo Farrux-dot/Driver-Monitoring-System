@@ -139,4 +139,5 @@ mounting, vehicle noise, and human factors.
 - Android alarm-stream volume and vibration intensity remain device-controlled.
 - A device without a vibrator continues to show visual alerts and request audio.
 - Individual EAR, PERCLOS, pose, and timing thresholds remain uncalibrated.
-- Session logging is deferred to the next approved milestone.
+- Optional session logging is implemented separately in Milestone 9; alerting
+  remains active and independent when recording is stopped or unavailable.
