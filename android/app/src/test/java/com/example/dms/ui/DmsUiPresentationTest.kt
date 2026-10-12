@@ -23,4 +23,12 @@ class DmsUiPresentationTest {
         assertEquals("face not detected", humanReadableReason("sustained_face_absence"))
         assertEquals("new reason", humanReadableReason("new_reason"))
     }
+
+    @Test
+    fun monitoringLabelsRepresentActualLifecycleState() {
+        assertEquals("STOPPED", monitoringLabel(MonitoringStatus.STOPPED))
+        assertEquals("STARTING", monitoringLabel(MonitoringStatus.STARTING))
+        assertEquals("ACTIVE", monitoringLabel(MonitoringStatus.ACTIVE))
+        assertEquals("ERROR", monitoringLabel(MonitoringStatus.ERROR))
+    }
 }

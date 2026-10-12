@@ -49,8 +49,9 @@ or 3.0 seconds after reopening in total. At discrete camera rates, detection
 can add at most approximately one analyzed-frame interval.
 
 A new prolonged closure exits recovery and becomes immediately eligible for a
-new active warning. High PERCLOS that did not arise inside post-event recovery
-also retains its normal HIGH eligibility, so legitimate independent evidence
-is not globally suppressed. Current sustained yawn combined with drowsiness or
-a looking-away combination likewise remains eligible. No PERCLOS sample is
-erased or artificially reduced.
+new active warning. Outside post-event recovery, elevated PERCLOS without a
+current prolonged closure is marked `PERCLOS_ONLY`: it remains visible as a
+fatigue metric and can support corroborating current evidence such as a
+sustained yawn, but it cannot by itself claim a current acute closure or L3.
+This prevents repeated normal blinks from being interpreted as continuous
+closure without erasing or artificially reducing any PERCLOS sample.

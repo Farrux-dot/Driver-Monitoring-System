@@ -316,7 +316,10 @@ internal class CameraPreviewController(
             }
         } finally {
             val temporal = temporalMonitor.update(
-                averageEar = featureMetrics?.eyes?.averageEar,
+                // Drowsiness requires bilateral closure. The diagnostic/logged
+                // average EAR is preserved, while the larger per-eye EAR keeps
+                // one noisy or squinting eye from closing the pair.
+                averageEar = featureMetrics?.eyes?.bilateralClosureEar,
                 openingRatio = featureMetrics?.mouth?.openingRatio,
                 timestampSeconds = analysisStartedAt / NANOS_PER_SECOND,
             )

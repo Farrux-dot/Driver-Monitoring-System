@@ -23,6 +23,7 @@ class DrowsinessRecoveryPhase(str, Enum):
 
     NONE = "none"
     CONFIRMING_OPEN = "confirming_open"
+    PERCLOS_ONLY = "perclos_only"
     HISTORICAL_PERCLOS_ONLY = "historical_perclos_only"
 
 
@@ -156,6 +157,9 @@ class DrowsinessMonitor:
                 self._historical_recovery_started_at = None
             if self._historical_recovery_active:
                 recovery_phase = DrowsinessRecoveryPhase.HISTORICAL_PERCLOS_ONLY
+                state = self._cap_historical_high(raw_state)
+            elif not current_prolonged and raw_state is not DrowsinessState.NORMAL:
+                recovery_phase = DrowsinessRecoveryPhase.PERCLOS_ONLY
                 state = self._cap_historical_high(raw_state)
             else:
                 state = raw_state

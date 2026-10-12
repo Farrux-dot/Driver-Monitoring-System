@@ -53,6 +53,17 @@ def test_measure_eyes_uses_left_and_right_landmark_indices() -> None:
     assert metrics.left_ear == pytest.approx(0.5)
     assert metrics.right_ear == pytest.approx(0.5)
     assert metrics.average_ear == pytest.approx(0.5)
+    assert metrics.bilateral_closure_ear == pytest.approx(0.5)
+
+
+def test_bilateral_closure_evidence_requires_both_eyes_below_threshold() -> None:
+    from dms.features.eye_analysis import EyeMetrics
+
+    asymmetric_noise = EyeMetrics(left_ear=0.15, right_ear=0.26)
+    both_closed = EyeMetrics(left_ear=0.15, right_ear=0.17)
+
+    assert asymmetric_noise.bilateral_closure_ear == pytest.approx(0.26)
+    assert both_closed.bilateral_closure_ear == pytest.approx(0.17)
 
 
 def test_tracker_counts_normal_blink_but_not_prolonged_closure_as_blink() -> None:

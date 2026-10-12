@@ -15,6 +15,16 @@ data class EyeAspectRatioMetrics(
 ) {
     val averageEar: Double
         get() = (leftEar + rightEar) / 2.0
+
+    /**
+     * Conservative evidence for bilateral closure.
+     *
+     * Both eyes must be below the configured threshold before this value is
+     * classified as closed. An asymmetric squint, glasses reflection, or one
+     * noisy contour therefore cannot make the pair look closed by averaging.
+     */
+    val bilateralClosureEar: Double
+        get() = maxOf(leftEar, rightEar)
 }
 
 data class MouthOpeningRatioMetrics(

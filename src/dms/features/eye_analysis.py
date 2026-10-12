@@ -34,6 +34,15 @@ class EyeMetrics:
         """Return the mean EAR over both eyes."""
         return (self.left_ear + self.right_ear) / 2.0
 
+    @property
+    def bilateral_closure_ear(self) -> float:
+        """Return conservative bilateral-closure evidence.
+
+        Both eyes must be below the configured threshold. This prevents one
+        asymmetric/noisy contour from closing the pair through averaging.
+        """
+        return max(self.left_ear, self.right_ear)
+
 
 @dataclass(frozen=True)
 class EyeClosureStatus:

@@ -46,6 +46,9 @@ class RiskEngine(
         val yawnSupport = yawn.sustainedYawnObserved
         val historicalPerclosOnly =
             drowsiness.recoveryPhase == DrowsinessRecoveryPhase.HISTORICAL_PERCLOS_ONLY
+        val currentPerclosOnly =
+            drowsiness.recoveryPhase == DrowsinessRecoveryPhase.PERCLOS_ONLY
+        val perclosOnly = historicalPerclosOnly || currentPerclosOnly
         val historicalRiskExpired = historicalPerclosOnly &&
             drowsiness.historicalRecoverySeconds >= config.historicalPerclosRiskHoldSeconds
 
@@ -67,13 +70,12 @@ class RiskEngine(
                 RiskState.HIGH_RISK,
                 listOf("continuous_looking_away"),
             )
-            drowsinessElevated && lookingAway && (!historicalRiskExpired || yawnSupport) -> RiskAssessment(
+            drowsinessElevated && lookingAway &&
+                (!perclosOnly || yawnSupport) &&
+                (!historicalRiskExpired || yawnSupport) -> RiskAssessment(
                 RiskState.HIGH_RISK,
                 reasons(
-                    if (
-                        drowsiness.recoveryPhase ==
-                        DrowsinessRecoveryPhase.HISTORICAL_PERCLOS_ONLY
-                    ) {
+                    if (perclosOnly) {
                         "historical_perclos_evidence"
                     } else {
                         "elevated_drowsiness"
@@ -84,16 +86,20 @@ class RiskEngine(
             )
             lookingAway -> RiskAssessment(RiskState.DISTRACTED, listOf("looking_away"))
             drowsinessElevated -> RiskAssessment(
-                riskState = if (historicalRiskExpired && !yawnSupport) {
+                riskState = if (
+                    (currentPerclosOnly || historicalRiskExpired) && !yawnSupport
+                ) {
                     RiskState.NORMAL
                 } else {
                     RiskState.DROWSY
                 },
-                reasons = if (historicalRiskExpired && !yawnSupport) {
+                reasons = if (
+                    (currentPerclosOnly || historicalRiskExpired) && !yawnSupport
+                ) {
                     emptyList()
                 } else {
                     reasons(
-                        if (historicalPerclosOnly) {
+                        if (perclosOnly) {
                             "historical_perclos_evidence"
                         } else {
                             "elevated_drowsiness"
@@ -101,7 +107,7 @@ class RiskEngine(
                         yawnSupport,
                     )
                 },
-                activeWarningRequired = !historicalPerclosOnly || yawnSupport,
+                activeWarningRequired = !perclosOnly || yawnSupport,
             )
             drowsiness.state == DrowsinessState.INSUFFICIENT_DATA -> RiskAssessment(
                 RiskState.MONITORING_LIMITED,

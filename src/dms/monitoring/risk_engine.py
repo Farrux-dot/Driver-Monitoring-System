@@ -64,6 +64,10 @@ class RiskEngine:
             drowsiness.recovery_phase
             is DrowsinessRecoveryPhase.HISTORICAL_PERCLOS_ONLY
         )
+        current_perclos_only = (
+            drowsiness.recovery_phase is DrowsinessRecoveryPhase.PERCLOS_ONLY
+        )
+        perclos_only = historical_only or current_perclos_only
         historical_risk_expired = (
             historical_only
             and drowsiness.historical_recovery_seconds
@@ -83,25 +87,22 @@ class RiskEngine:
         if prolonged_looking_away:
             return RiskAssessment(RiskLevel.HIGH_RISK, ("continuous_looking_away",))
         if drowsiness_elevated and looking_away and (
-            not historical_risk_expired or yawn_support
+            (not perclos_only or yawn_support)
+            and (not historical_risk_expired or yawn_support)
         ):
-            historical_only = (
-                drowsiness.recovery_phase
-                is DrowsinessRecoveryPhase.HISTORICAL_PERCLOS_ONLY
-            )
-            reason = "historical_perclos_evidence" if historical_only else "elevated_drowsiness"
+            reason = "historical_perclos_evidence" if perclos_only else "elevated_drowsiness"
             return RiskAssessment(RiskLevel.HIGH_RISK,
                                   self._reasons(reason, yawn_support, "looking_away"))
         if looking_away:
             return RiskAssessment(RiskLevel.DISTRACTED, ("looking_away",))
         if drowsiness_elevated:
-            if historical_risk_expired and not yawn_support:
+            if (current_perclos_only or historical_risk_expired) and not yawn_support:
                 return RiskAssessment(RiskLevel.NORMAL, (), active_warning_required=False)
-            reason = "historical_perclos_evidence" if historical_only else "elevated_drowsiness"
+            reason = "historical_perclos_evidence" if perclos_only else "elevated_drowsiness"
             return RiskAssessment(
                 RiskLevel.DROWSY,
                 self._reasons(reason, yawn_support),
-                active_warning_required=not historical_only or yawn_support,
+                active_warning_required=not perclos_only or yawn_support,
             )
         if drowsiness.state is DrowsinessState.INSUFFICIENT_DATA:
             return RiskAssessment(RiskLevel.MONITORING_LIMITED, ("insufficient_eye_data",))

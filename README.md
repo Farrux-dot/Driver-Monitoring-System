@@ -38,6 +38,10 @@ returning current risk to `NORMAL`. Android `0.8.0` implements Milestone 9
 without recording raw video, audio, or facial-landmark coordinate arrays.
 Android `0.9.0` implements the Milestone 10 UI without changing validated DMS
 thresholds, temporal behavior, risk precedence, or alert policy.
+Android `0.9.1` hardens repeated-blink handling by requiring bilateral
+low-EAR evidence for closure, keeps PERCLOS-only history separate from current
+acute closure, and formalizes independent monitoring/recording lifecycle
+states with truthful STOPPED/STARTING/ACTIVE/ERROR presentation.
 See
 `docs/android_toolchain.md`,
 `docs/android_contracts.md`, `docs/android_camerax.md`, and

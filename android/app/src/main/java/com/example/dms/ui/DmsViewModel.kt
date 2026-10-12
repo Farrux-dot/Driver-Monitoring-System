@@ -23,24 +23,35 @@ internal enum class DmsDisplayMode {
 }
 
 internal data class DmsUiState(
-    val monitoringActive: Boolean = true,
+    val monitoringStatus: MonitoringStatus = MonitoringStatus.STARTING,
+    val stopMonitoringPending: Boolean = false,
     val displayMode: DmsDisplayMode = DmsDisplayMode.DRIVER,
     val subjectId: String = "Driver_01",
     val camera: CameraPreviewState = CameraPreviewState(),
     val recording: RecordingUiState = RecordingUiState(),
     val recordingElapsedMs: Long = 0,
-)
+) {
+    val monitoringEngaged: Boolean
+        get() = monitoringStatus == MonitoringStatus.STARTING ||
+            monitoringStatus == MonitoringStatus.ACTIVE
+
+    val monitoringActive: Boolean
+        get() = monitoringStatus == MonitoringStatus.ACTIVE
+}
 
 /** Coordinates UI intent without owning CameraX, detection, risk, or logging algorithms. */
 internal class DmsViewModel(application: Application) : AndroidViewModel(application) {
     private val mutableState = MutableStateFlow(DmsUiState())
     val state: StateFlow<DmsUiState> = mutableState.asStateFlow()
+    private val lifecycleCoordinator = DmsLifecycleCoordinator()
 
-    private val recordingController = AndroidRecordingController(application) { recording ->
-        mutableState.update { current -> current.copy(recording = recording) }
-    }
+    private val recordingController: AndroidRecordingController
 
     init {
+        recordingController = AndroidRecordingController(
+            application,
+            ::onRecordingStateChanged,
+        )
         viewModelScope.launch {
             while (isActive) {
                 val recording = mutableState.value.recording
@@ -72,24 +83,30 @@ internal class DmsViewModel(application: Application) : AndroidViewModel(applica
     }
 
     fun startMonitoring() {
-        mutableState.update {
-            if (it.monitoringActive) it else {
-                it.copy(monitoringActive = true, camera = CameraPreviewState())
-            }
-        }
+        val transition = lifecycleCoordinator.startMonitoring()
+        publishControlTransition(transition, resetCamera = true)
     }
 
     fun stopMonitoring() {
-        mutableState.update {
-            if (!it.monitoringActive) it else {
-                it.copy(monitoringActive = false, camera = CameraPreviewState())
-            }
-        }
+        val transition = lifecycleCoordinator.requestStopMonitoring(
+            mutableState.value.recording.phase,
+        )
+        publishControlTransition(transition, resetCamera = !transition.state.monitoringEngaged)
+        execute(transition.command)
     }
 
     fun onCameraStateChanged(camera: CameraPreviewState) {
+        val transition = lifecycleCoordinator.onCameraStatus(camera.status)
         mutableState.update { current ->
-            if (current.monitoringActive) current.copy(camera = camera) else current
+            if (transition.state.monitoringStatus == MonitoringStatus.STOPPED) {
+                current
+            } else {
+                current.copy(
+                    monitoringStatus = transition.state.monitoringStatus,
+                    stopMonitoringPending = transition.state.stopMonitoringPending,
+                    camera = camera,
+                )
+            }
         }
     }
 
@@ -103,7 +120,7 @@ internal class DmsViewModel(application: Application) : AndroidViewModel(applica
 
     fun startRecording() {
         val current = mutableState.value
-        if (!current.monitoringActive) return
+        if (!current.monitoringActive || current.stopMonitoringPending) return
         recordingController.start(current.subjectId, current.camera)
     }
 
@@ -114,6 +131,40 @@ internal class DmsViewModel(application: Application) : AndroidViewModel(applica
     fun selectNewerExportSession() = recordingController.selectNewerExportSession()
 
     fun exportSelected(destination: Uri) = recordingController.exportSelected(destination)
+
+    private fun onRecordingStateChanged(recording: RecordingUiState) {
+        val transition = lifecycleCoordinator.onRecordingPhaseChanged(recording.phase)
+        mutableState.update { current ->
+            current.copy(
+                monitoringStatus = transition.state.monitoringStatus,
+                stopMonitoringPending = transition.state.stopMonitoringPending,
+                camera = if (transition.state.monitoringStatus == MonitoringStatus.STOPPED) {
+                    CameraPreviewState()
+                } else {
+                    current.camera
+                },
+                recording = recording,
+            )
+        }
+        execute(transition.command)
+    }
+
+    private fun publishControlTransition(
+        transition: LifecycleTransition,
+        resetCamera: Boolean,
+    ) {
+        mutableState.update { current ->
+            current.copy(
+                monitoringStatus = transition.state.monitoringStatus,
+                stopMonitoringPending = transition.state.stopMonitoringPending,
+                camera = if (resetCamera) CameraPreviewState() else current.camera,
+            )
+        }
+    }
+
+    private fun execute(command: LifecycleCommand) {
+        if (command == LifecycleCommand.STOP_RECORDING) recordingController.stop()
+    }
 
     override fun onCleared() {
         recordingController.close()

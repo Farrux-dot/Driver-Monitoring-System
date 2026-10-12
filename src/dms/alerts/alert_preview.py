@@ -98,7 +98,10 @@ def run_preview(source: SourceValue, *, width: int | None = None, height: int | 
                         pose = estimate_head_pose(face, frame.shape)
                     except HeadPoseError:
                         LOGGER.debug("Head pose unavailable for this frame.")
-                eye_status = eye_tracker.update(eye_metrics.average_ear if eye_metrics else None, now)
+                eye_status = eye_tracker.update(
+                    eye_metrics.bilateral_closure_ear if eye_metrics else None,
+                    now,
+                )
                 yawn_status = yawn_tracker.update(mouth_metrics.opening_ratio if mouth_metrics else None, now)
                 drowsiness = drowsiness_monitor.update(eye_status, now)
                 distraction = distraction_tracker.update(face_detected=face is not None, pose=pose,

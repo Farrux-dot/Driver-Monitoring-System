@@ -125,6 +125,30 @@ def test_high_risk_recovery_preserves_historical_perclos_without_active_warning(
     assert cleared.visible is False
 
 
+def test_perclos_only_evidence_cannot_become_acute_high_risk() -> None:
+    monitor = DrowsinessMonitor(minimum_observed_seconds=1.0)
+    engine = RiskEngine()
+    manager = AlertManager()
+    distraction = DistractionObservation(
+        AttentionState.FORWARD, 0.0, 0.0, HeadPose(0.0, 0.0, 0.0)
+    )
+    yawn = YawnStatus(MouthState.CLOSED, 0.0, 18, None, False)
+
+    monitor.update(_status(EyeState.OPEN), 0.0)
+    monitor.update(_status(EyeState.CLOSED), 0.1)
+    result = monitor.update(_status(EyeState.OPEN), 1.1)
+    assessment = engine.evaluate(drowsiness=result, distraction=distraction, yawn=yawn)
+    alert = manager.update(assessment, 1.1)
+
+    assert result.perclos == pytest.approx(1.0 / 1.1)
+    assert result.score == pytest.approx(70.0)
+    assert result.state is DrowsinessState.ELEVATED
+    assert result.recovery_phase is DrowsinessRecoveryPhase.PERCLOS_ONLY
+    assert assessment.risk_level is RiskLevel.NORMAL
+    assert assessment.active_warning_required is False
+    assert alert.level is AlertLevel.NONE
+
+
 def _status(
     state: EyeState,
     closure_seconds: float = 0.0,

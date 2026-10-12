@@ -53,7 +53,6 @@ import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.dms.camera.CameraPreviewController
 import com.example.dms.camera.CameraPreviewState
-import com.example.dms.camera.CameraPreviewStatus
 import com.example.dms.core.alerts.AlertLevel
 import com.example.dms.core.contracts.RiskState
 import com.example.dms.recording.RecordingPhase
@@ -77,8 +76,8 @@ internal fun DmsMonitoringScreen(
         onResult = { destination -> destination?.let(viewModel::exportSelected) },
     )
 
-    DisposableEffect(uiState.monitoringActive, previewView, lifecycleOwner) {
-        if (!uiState.monitoringActive) return@DisposableEffect onDispose { }
+    DisposableEffect(uiState.monitoringEngaged, previewView, lifecycleOwner) {
+        if (!uiState.monitoringEngaged) return@DisposableEffect onDispose { }
         val cameraController = CameraPreviewController(
             context = context,
             lifecycleOwner = lifecycleOwner,
@@ -166,7 +165,7 @@ private fun CameraPane(
         border = BorderStroke(1.dp, DmsColors.Border),
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
-            if (state.monitoringActive) {
+            if (state.monitoringEngaged) {
                 AndroidView(factory = { previewView }, modifier = Modifier.fillMaxSize())
                 if (state.displayMode == DmsDisplayMode.DEVELOPER) {
                     LandmarkOverlay(state.camera, Modifier.fillMaxSize())
@@ -177,17 +176,35 @@ private fun CameraPane(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    Text("CAMERA OFF", color = DmsColors.TextSecondary, fontWeight = FontWeight.Bold)
-                    Text("Start monitoring to activate the front camera", color = DmsColors.TextSecondary)
+                    Text(
+                        if (state.monitoringStatus == MonitoringStatus.ERROR) {
+                            "CAMERA ERROR"
+                        } else {
+                            "CAMERA OFF"
+                        },
+                        color = DmsColors.TextSecondary,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    Text(
+                        if (state.monitoringStatus == MonitoringStatus.ERROR) {
+                            state.camera.errorMessage ?: "Camera monitoring error"
+                        } else {
+                            "Start monitoring to activate the front camera"
+                        },
+                        color = if (state.monitoringStatus == MonitoringStatus.ERROR) {
+                            DmsColors.Critical
+                        } else {
+                            DmsColors.TextSecondary
+                        },
+                    )
                 }
             }
 
             MonitoringBadge(
-                active = state.monitoringActive,
-                cameraStatus = state.camera.status,
+                status = state.monitoringStatus,
                 modifier = Modifier.align(Alignment.TopStart).padding(12.dp),
             )
-            RiskBadge(state.camera, Modifier.align(Alignment.TopEnd).padding(12.dp))
+            RiskBadge(state, Modifier.align(Alignment.TopEnd).padding(12.dp))
             AlertCard(state, Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(12.dp))
         }
     }
@@ -219,7 +236,7 @@ private fun Dashboard(
         } else {
             DeveloperDiagnostics(state)
         }
-        MonitoringControls(state.monitoringActive, viewModel::startMonitoring, viewModel::stopMonitoring)
+        MonitoringControls(state, viewModel::startMonitoring, viewModel::stopMonitoring)
         RecordingPanel(state, viewModel, onExport)
         Text(
             "Educational prototype — not an automotive-certified safety system.",
@@ -259,7 +276,11 @@ private fun DriverSummary(state: DmsUiState) {
     val temporal = camera.temporalObservation
     Section("DRIVER STATUS") {
         Text(
-            riskLabel(if (state.monitoringActive) camera.riskAssessment?.riskState else null),
+            if (state.monitoringActive) {
+                riskLabel(camera.riskAssessment?.riskState)
+            } else {
+                monitoringLabel(state.monitoringStatus)
+            },
             color = riskColor(camera.riskAssessment?.riskState),
             style = MaterialTheme.typography.headlineMedium,
             fontWeight = FontWeight.Black,
@@ -268,7 +289,12 @@ private fun DriverSummary(state: DmsUiState) {
             if (state.monitoringActive) {
                 camera.alertDisplay?.takeIf { it.visible }?.message ?: "No active warning"
             } else {
-                "Monitoring is stopped"
+                when (state.monitoringStatus) {
+                    MonitoringStatus.STOPPED -> "Monitoring is stopped"
+                    MonitoringStatus.STARTING -> "Camera is starting"
+                    MonitoringStatus.ERROR -> state.camera.errorMessage ?: "Camera error"
+                    MonitoringStatus.ACTIVE -> "No active warning"
+                }
             },
             color = DmsColors.TextSecondary,
         )
@@ -296,7 +322,9 @@ private fun DeveloperDiagnostics(state: DmsUiState) {
     val distraction = camera.distractionObservation
     val drowsiness = camera.drowsinessObservation
     Section("DEVELOPER DIAGNOSTICS") {
-        DiagnosticRow("EAR / MOR", "${formatNumber(metrics?.eyes?.averageEar, 3)} / ${formatNumber(metrics?.mouth?.openingRatio, 3)}")
+        DiagnosticRow("EAR avg / closure", "${formatNumber(metrics?.eyes?.averageEar, 3)} / ${formatNumber(metrics?.eyes?.bilateralClosureEar, 3)}")
+        DiagnosticRow("EAR left / right", "${formatNumber(metrics?.eyes?.leftEar, 3)} / ${formatNumber(metrics?.eyes?.rightEar, 3)}")
+        DiagnosticRow("MOR", formatNumber(metrics?.mouth?.openingRatio, 3))
         DiagnosticRow("PERCLOS / coverage", "${formatNumber(temporal?.perclos?.perclos, 2)} / ${formatPercent(temporal?.perclos?.coverage)}")
         DiagnosticRow("Eye / closure", "${temporal?.eye?.eyeState?.name ?: "UNKNOWN"} · ${formatNumber(temporal?.eye?.eyeClosureDurationSeconds, 2)} s")
         DiagnosticRow("Blinks / yawns", "${temporal?.eye?.blinkCount ?: 0} / ${temporal?.yawn?.yawnCount ?: 0}")
@@ -323,20 +351,39 @@ private fun DeveloperDiagnostics(state: DmsUiState) {
 }
 
 @Composable
-private fun MonitoringControls(active: Boolean, onStart: () -> Unit, onStop: () -> Unit) {
+private fun MonitoringControls(state: DmsUiState, onStart: () -> Unit, onStop: () -> Unit) {
+    val engaged = state.monitoringEngaged
     Section("MONITORING") {
         Text(
-            if (active) "Camera analysis and safety alerts are active." else "Camera analysis and safety alerts are stopped.",
+            when {
+                state.stopMonitoringPending -> "Finalizing the active recording before monitoring stops."
+                state.monitoringStatus == MonitoringStatus.ACTIVE ->
+                    "Camera analysis and safety alerts are active."
+                state.monitoringStatus == MonitoringStatus.STARTING -> "Camera monitoring is starting."
+                state.monitoringStatus == MonitoringStatus.ERROR ->
+                    state.camera.errorMessage ?: "Camera monitoring could not start."
+                else -> "Camera analysis and safety alerts are stopped."
+            },
             color = DmsColors.TextSecondary,
         )
         Button(
-            onClick = if (active) onStop else onStart,
+            onClick = if (engaged) onStop else onStart,
+            enabled = !state.stopMonitoringPending,
             modifier = Modifier.fillMaxWidth(),
             colors = ButtonDefaults.buttonColors(
-                containerColor = if (active) DmsColors.Critical else DmsColors.Primary,
-                contentColor = if (active) Color.White else Color(0xFF002116),
+                containerColor = if (engaged) DmsColors.Critical else DmsColors.Primary,
+                contentColor = if (engaged) Color.White else Color(0xFF002116),
             ),
-        ) { Text(if (active) "Stop Monitoring" else "Start Monitoring", fontWeight = FontWeight.Bold) }
+        ) {
+            Text(
+                when {
+                    state.stopMonitoringPending -> "Finalizing Recording…"
+                    engaged -> "Stop Monitoring"
+                    else -> "Start Monitoring"
+                },
+                fontWeight = FontWeight.Bold,
+            )
+        }
     }
 }
 
@@ -371,7 +418,14 @@ private fun RecordingPanel(state: DmsUiState, viewModel: DmsViewModel, onExport:
             colors = ButtonDefaults.buttonColors(containerColor = if (isRecording) DmsColors.Critical else DmsColors.PrimaryDark),
         ) { Text(if (isRecording) "Stop Recording" else "Start Recording", fontWeight = FontWeight.Bold) }
         if (!state.monitoringActive && !isRecording) {
-            Text("Start monitoring before recording observations.", color = DmsColors.Warning)
+            Text(
+                if (state.monitoringStatus == MonitoringStatus.STARTING) {
+                    "Wait for monitoring to become active before recording."
+                } else {
+                    "Start monitoring before recording observations."
+                },
+                color = DmsColors.Warning,
+            )
         }
         recording.statusMessage?.let { Text(it, color = DmsColors.Primary, style = MaterialTheme.typography.bodySmall) }
         recording.errorMessage?.let { Text(it, color = DmsColors.Critical, style = MaterialTheme.typography.bodySmall) }
@@ -427,22 +481,27 @@ private fun DiagnosticRow(label: String, value: String) {
 }
 
 @Composable
-private fun MonitoringBadge(active: Boolean, cameraStatus: CameraPreviewStatus, modifier: Modifier = Modifier) {
-    val ready = active && cameraStatus == CameraPreviewStatus.ACTIVE
+private fun MonitoringBadge(status: MonitoringStatus, modifier: Modifier = Modifier) {
     Surface(modifier = modifier, shape = RoundedCornerShape(50), color = Color.Black.copy(alpha = 0.72f)) {
         Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            StatusDot(ready)
+            StatusDot(status == MonitoringStatus.ACTIVE)
             Spacer(Modifier.width(7.dp))
-            Text(if (!active) "MONITORING STOPPED" else if (ready) "MONITORING ACTIVE" else "CAMERA STARTING", color = Color.White, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelMedium)
+            Text(
+                "MONITORING ${monitoringLabel(status)}",
+                color = Color.White,
+                fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.labelMedium,
+            )
         }
     }
 }
 
 @Composable
-private fun RiskBadge(camera: CameraPreviewState, modifier: Modifier = Modifier) {
-    val risk = camera.riskAssessment?.riskState
+private fun RiskBadge(state: DmsUiState, modifier: Modifier = Modifier) {
+    val risk = state.camera.riskAssessment?.riskState.takeIf { state.monitoringActive }
+    val label = if (state.monitoringActive) riskLabel(risk) else monitoringLabel(state.monitoringStatus)
     Surface(modifier = modifier, shape = RoundedCornerShape(50), color = riskColor(risk).copy(alpha = 0.90f)) {
-        Text(riskLabel(risk), color = Color(0xFF04100C), fontWeight = FontWeight.Black, modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp))
+        Text(label, color = Color(0xFF04100C), fontWeight = FontWeight.Black, modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp))
     }
 }
 
@@ -462,7 +521,7 @@ private fun AlertCard(state: DmsUiState, modifier: Modifier = Modifier) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 11.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
                 when {
-                    !state.monitoringActive -> "MONITORING STOPPED"
+                    !state.monitoringActive -> "MONITORING ${monitoringLabel(state.monitoringStatus)}"
                     !visible -> "NO ACTIVE WARNING"
                     display.isHeld -> "RECENT EVENT · CLEARED"
                     else -> "ALERT L${level.value}"
@@ -472,7 +531,12 @@ private fun AlertCard(state: DmsUiState, modifier: Modifier = Modifier) {
             )
             Text(
                 when {
-                    !state.monitoringActive -> "Camera and safety alerts are inactive"
+                    state.monitoringStatus == MonitoringStatus.STOPPED ->
+                        "Camera and safety alerts are inactive"
+                    state.monitoringStatus == MonitoringStatus.STARTING ->
+                        "Waiting for the front camera"
+                    state.monitoringStatus == MonitoringStatus.ERROR ->
+                        state.camera.errorMessage ?: "Camera monitoring error"
                     visible -> display.message
                     else -> "Driver state is currently clear"
                 },
@@ -509,6 +573,13 @@ internal fun riskLabel(risk: RiskState?): String = when (risk) {
     RiskState.HIGH_RISK -> "HIGH RISK"
     RiskState.FACE_NOT_DETECTED -> "NO FACE"
     null -> "STARTING"
+}
+
+internal fun monitoringLabel(status: MonitoringStatus): String = when (status) {
+    MonitoringStatus.STOPPED -> "STOPPED"
+    MonitoringStatus.STARTING -> "STARTING"
+    MonitoringStatus.ACTIVE -> "ACTIVE"
+    MonitoringStatus.ERROR -> "ERROR"
 }
 
 internal fun humanReadableReason(reason: String): String = when (reason) {

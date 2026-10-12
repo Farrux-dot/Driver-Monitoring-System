@@ -39,6 +39,7 @@ data class DrowsinessAssessmentConfig(
 enum class DrowsinessRecoveryPhase {
     NONE,
     CONFIRMING_OPEN,
+    PERCLOS_ONLY,
     HISTORICAL_PERCLOS_ONLY,
 }
 
@@ -155,6 +156,16 @@ class DrowsinessAssessor(
             }
             if (historicalRecoveryActive) {
                 recoveryPhase = DrowsinessRecoveryPhase.HISTORICAL_PERCLOS_ONLY
+                capHistoricalHigh(rawState)
+            } else if (
+                !currentProlongedClosure &&
+                rawState != DrowsinessState.NORMAL
+            ) {
+                // Rolling PERCLOS remains available as fatigue-supporting
+                // evidence, but it is not the same observation as an active,
+                // continuous prolonged closure. In particular, separate
+                // normal blinks must not enter the acute HIGH recovery path.
+                recoveryPhase = DrowsinessRecoveryPhase.PERCLOS_ONLY
                 capHistoricalHigh(rawState)
             } else {
                 rawState

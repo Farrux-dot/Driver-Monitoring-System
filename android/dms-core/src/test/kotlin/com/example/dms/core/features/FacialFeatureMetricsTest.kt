@@ -77,6 +77,15 @@ class FacialFeatureMetricsTest {
         assertEquals(expected.mouth.openingRatio, actual.mouth.openingRatio, TOLERANCE)
     }
 
+    @Test
+    fun bilateralClosureEvidenceRequiresBothEyesBelowThreshold() {
+        val asymmetricNoise = EyeAspectRatioMetrics(leftEar = 0.15, rightEar = 0.26)
+        val bothClosed = EyeAspectRatioMetrics(leftEar = 0.15, rightEar = 0.17)
+
+        assertEquals(0.26, asymmetricNoise.bilateralClosureEar, TOLERANCE)
+        assertEquals(0.17, bothClosed.bilateralClosureEar, TOLERANCE)
+    }
+
     private fun resource(path: String): String = requireNotNull(
         javaClass.classLoader.getResource(path),
     ) { "Missing shared fixture: $path" }.readText()

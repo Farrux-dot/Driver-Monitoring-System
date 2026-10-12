@@ -69,7 +69,10 @@ def run_preview(source: SourceValue, *, width: int | None = None, height: int | 
                 latency_ms = (time.perf_counter() - inference_started) * 1_000
                 now = time.perf_counter()
                 metrics = measure_eyes(faces[0], frame.shape) if faces else None
-                status = tracker.update(metrics.average_ear if metrics else None, now)
+                status = tracker.update(
+                    metrics.bilateral_closure_ear if metrics else None,
+                    now,
+                )
                 frame_count += 1
                 fps = frame_count / max(now - started_at, 1e-6)
                 _draw_status(

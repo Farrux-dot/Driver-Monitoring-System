@@ -1,9 +1,9 @@
 # Android Milestone 10: Jetpack Compose UI V1
 
-Android `0.9.0` wraps the validated on-device DMS pipeline in a responsive
-Compose interface. This milestone changes presentation and lifecycle
-coordination only; facial features, temporal monitors, head pose, risk rules,
-alert escalation, recovery timings, and JSONL schema remain unchanged.
+Android `0.9.1` wraps the validated on-device DMS pipeline in a responsive
+Compose interface and includes the targeted repeated-blink and lifecycle
+corrections documented below. Head pose, alert timings, and the JSONL schema
+remain unchanged.
 
 ## Screens and controls
 
@@ -20,8 +20,9 @@ latency, frame metadata, and session diagnostics.
 **Start/Stop Monitoring** owns the CameraX processing lifecycle. Stopping
 monitoring releases the camera and alert output; starting creates a fresh DMS
 processing controller. Research recording is separate: stopping a recording
-does not stop monitoring, and stopping monitoring does not silently finalize
-an active recording. No new observations are written while monitoring is off.
+does not stop monitoring. Stopping monitoring finalizes an active recording
+first and then releases the camera and alert output. No new observations are
+written while monitoring is off.
 
 **Research Session** preserves the Milestone 9 workflow: pseudonymous Subject
 ID, generated Session ID, explicit Start/Stop, elapsed duration, saved-session
@@ -71,6 +72,32 @@ prototype, not an automotive-certified safety system.
   hardware testing.
 - Landscape uses a fixed bounded diagnostics column rather than a dedicated
   tablet navigation pattern.
-- A recording left active while monitoring is stopped remains an active
-  session but receives no frame observations until monitoring restarts or the
-  user stops the session.
+- A camera or permission error moves monitoring to `ERROR`; the user must use
+  Start Monitoring after correcting the external cause to retry.
+
+## UI V1 functional correction
+
+Monitoring now has an explicit `STOPPED`, `STARTING`, `ACTIVE`, or `ERROR`
+state independent from the recording controller's state. Start Recording is
+available only while monitoring is truly ACTIVE. Stop Recording finalizes only
+the JSONL session and leaves CameraX, MediaPipe, risk evaluation, and alerts
+running. Stop Monitoring first requests safe finalization when recording is
+active, waits for that completion callback, and only then releases monitoring.
+The camera badge, risk badge, alert panel, and controls all render this same
+authoritative state, so a stopped app no longer displays STARTING.
+
+## Android 0.9.1 physical validation
+
+The update was installed over `0.9.0` on Samsung SM-A336B (Android 16). The
+running app reported `MONITORING ACTIVE` and held the front camera. A manual
+recording was started and then stopped: its JSONL file was finalized while the
+UI remained ACTIVE and the camera remained open. A second recording was then
+started before pressing Stop Monitoring: the session was finalized, the UI
+reported `MONITORING STOPPED`/`CAMERA OFF`, and CameraX released the front
+camera. Starting monitoring again returned the UI to ACTIVE. No fatal process
+exception occurred during these transitions.
+
+Deliberate repeated-blink acceptance still requires the user to perform the
+documented eye test under the intended phone position and lighting; automation
+cannot physically reproduce the user's eyelid motion. Synthetic low-FPS and
+high-PERCLOS cases cover the algorithmic transition meanwhile.

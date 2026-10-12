@@ -123,6 +123,27 @@ landmarks and visibly open eyes, the steady diagnostic view reported:
 
 No Android runtime or camera errors were present in the filtered log.
 
+## Android 0.9.1 repeated-blink correction
+
+Device-session diagnostics exposed a second failure mode: the two anatomical
+eye contours could disagree significantly during blinking, glasses glare, or
+partial landmark noise. Feeding their arithmetic mean to the temporal tracker
+allowed one strongly compressed contour to drag the pair below `0.21`, joining
+separate blinks into apparent continuous closure at low analyzed FPS.
+
+The raw left, right, and average EAR values are unchanged. For the binary
+closure decision, the tracker now uses `max(leftEar, rightEar)`. Therefore both
+eyes must independently be below the same existing `0.21` threshold. This is
+not a threshold increase: it is an explicit bilateral-evidence rule. Developer
+Mode displays average EAR, bilateral closure EAR, and both per-eye values.
+
+The rolling PERCLOS calculation is also unchanged and never reset to hide an
+event. When current eye evidence is open and the score is elevated only by
+PERCLOS history, the scorer marks `PERCLOS_ONLY`. That history remains
+available as supporting fatigue evidence (for example with a sustained yawn),
+but by itself it cannot be reported as a current continuous closure or acute
+HIGH_RISK/L3 event.
+
 ## Manual physical validation procedure
 
 1. Start the app facing the camera in normal lighting and keep both eyes open.
