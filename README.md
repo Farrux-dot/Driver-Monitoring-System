@@ -25,7 +25,9 @@ logging is not yet implemented. Android `0.7.1` corrected EAR/MOR distances for
 portrait pixel aspect and fixed the MediaPipe anatomical left/right eye labels.
 Android `0.7.2` separates current prolonged closure from rolling PERCLOS
 history: confirmed reopening clears active L3 output after one second without
-erasing the valid 60-second PERCLOS measurement.
+erasing the valid 60-second PERCLOS measurement. Android `0.7.3` limits the
+historical-only `DROWSY` risk display to a configurable two seconds before
+returning current risk to `NORMAL`.
 See
 `docs/android_toolchain.md`,
 `docs/android_contracts.md`, `docs/android_camerax.md`, and

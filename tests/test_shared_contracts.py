@@ -128,6 +128,9 @@ def test_behavior_contract_matches_desktop_configuration() -> None:
     assert contract["attention"]["maximum_forward_pitch_deg"] == distraction["maximum_forward_pitch_degrees"]
     assert contract["attention"]["maximum_forward_roll_deg"] == distraction["maximum_forward_roll_degrees"]
     assert contract["risk"]["continuous_looking_away_high_risk_s"] == risk["continuous_looking_away_high_risk_seconds"]
+    assert contract["risk"]["historical_perclos_risk_hold_s"] == (
+        risk["historical_perclos_risk_hold_seconds"]
+    )
     assert contract["alerts"]["audio_escalation_delay_s"] == alerts["audio_escalation_delay_seconds"]
     assert contract["alerts"]["level_2_audio_cooldown_s"] == alerts["audio_cooldown_seconds"]
     assert contract["alerts"]["level_3_audio_cooldown_s"] == alerts["level_3_audio_cooldown_seconds"]

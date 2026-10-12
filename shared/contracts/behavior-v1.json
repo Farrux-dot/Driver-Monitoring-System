@@ -39,6 +39,7 @@
   },
   "risk": {
     "continuous_looking_away_high_risk_s": 10.0,
+    "historical_perclos_risk_hold_s": 2.0,
     "precedence": [
       "face_not_detected",
       "high_drowsiness",

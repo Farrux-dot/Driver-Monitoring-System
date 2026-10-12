@@ -37,10 +37,14 @@ class RiskAssessment:
 class RiskEngine:
     """Apply documented precedence rules to temporal component observations."""
 
-    def __init__(self, *, continuous_looking_away_high_risk_seconds: float = 10.0) -> None:
+    def __init__(self, *, continuous_looking_away_high_risk_seconds: float = 10.0,
+                 historical_perclos_risk_hold_seconds: float = 2.0) -> None:
         if continuous_looking_away_high_risk_seconds <= 0:
             raise ValueError("continuous_looking_away_high_risk_seconds must be positive.")
+        if historical_perclos_risk_hold_seconds < 0:
+            raise ValueError("historical_perclos_risk_hold_seconds cannot be negative.")
         self._continuous_looking_away_high_risk_seconds = continuous_looking_away_high_risk_seconds
+        self._historical_perclos_risk_hold_seconds = historical_perclos_risk_hold_seconds
 
     def evaluate(self, *, drowsiness: DrowsinessObservation,
                  distraction: DistractionObservation, yawn: YawnStatus) -> RiskAssessment:
@@ -56,6 +60,15 @@ class RiskEngine:
             and distraction.looking_away_duration_seconds >= self._continuous_looking_away_high_risk_seconds
         )
         yawn_support = yawn.sustained_yawn_observed
+        historical_only = (
+            drowsiness.recovery_phase
+            is DrowsinessRecoveryPhase.HISTORICAL_PERCLOS_ONLY
+        )
+        historical_risk_expired = (
+            historical_only
+            and drowsiness.historical_recovery_seconds
+            >= self._historical_perclos_risk_hold_seconds
+        )
 
         if drowsiness_high:
             detail = None
@@ -69,7 +82,9 @@ class RiskEngine:
             )
         if prolonged_looking_away:
             return RiskAssessment(RiskLevel.HIGH_RISK, ("continuous_looking_away",))
-        if drowsiness_elevated and looking_away:
+        if drowsiness_elevated and looking_away and (
+            not historical_risk_expired or yawn_support
+        ):
             historical_only = (
                 drowsiness.recovery_phase
                 is DrowsinessRecoveryPhase.HISTORICAL_PERCLOS_ONLY
@@ -77,19 +92,17 @@ class RiskEngine:
             reason = "historical_perclos_evidence" if historical_only else "elevated_drowsiness"
             return RiskAssessment(RiskLevel.HIGH_RISK,
                                   self._reasons(reason, yawn_support, "looking_away"))
+        if looking_away:
+            return RiskAssessment(RiskLevel.DISTRACTED, ("looking_away",))
         if drowsiness_elevated:
-            historical_only = (
-                drowsiness.recovery_phase
-                is DrowsinessRecoveryPhase.HISTORICAL_PERCLOS_ONLY
-            )
+            if historical_risk_expired and not yawn_support:
+                return RiskAssessment(RiskLevel.NORMAL, (), active_warning_required=False)
             reason = "historical_perclos_evidence" if historical_only else "elevated_drowsiness"
             return RiskAssessment(
                 RiskLevel.DROWSY,
                 self._reasons(reason, yawn_support),
                 active_warning_required=not historical_only or yawn_support,
             )
-        if looking_away:
-            return RiskAssessment(RiskLevel.DISTRACTED, ("looking_away",))
         if drowsiness.state is DrowsinessState.INSUFFICIENT_DATA:
             return RiskAssessment(RiskLevel.MONITORING_LIMITED, ("insufficient_eye_data",))
         if distraction.attention_state in (AttentionState.BRIEF_FACE_LOSS, AttentionState.POSE_UNAVAILABLE):

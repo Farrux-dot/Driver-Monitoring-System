@@ -179,7 +179,12 @@ class RiskAndAlertParityTest {
             DrowsinessAssessmentConfig(),
         )
         assertEquals(
-            RiskConfig(risk.double("continuous_looking_away_high_risk_s")),
+            RiskConfig(
+                continuousLookingAwayHighRiskSeconds =
+                    risk.double("continuous_looking_away_high_risk_s"),
+                historicalPerclosRiskHoldSeconds =
+                    risk.double("historical_perclos_risk_hold_s"),
+            ),
             RiskConfig(),
         )
         assertEquals(
@@ -190,6 +195,31 @@ class RiskAndAlertParityTest {
             ),
             AlertConfig(),
         )
+    }
+
+    @Test
+    fun expiredHistoricalPerclosDoesNotHideCurrentDistraction() {
+        val historical = DrowsinessObservation(
+            state = DrowsinessState.ELEVATED,
+            score = 54.0,
+            perclos = 0.54,
+            observedSeconds = 20.0,
+            coverage = 0.5,
+            currentClosureSeconds = 0.0,
+            recoveryPhase = DrowsinessRecoveryPhase.HISTORICAL_PERCLOS_ONLY,
+            historicalRecoverySeconds = 2.0,
+        )
+        val distraction = DistractionObservation(
+            attentionState = AttentionState.LOOKING_AWAY,
+            lookingAwayDurationSeconds = 3.0,
+            faceAbsentDurationSeconds = 0.0,
+            pose = null,
+        )
+
+        val assessment = RiskEngine().evaluate(historical, distraction, yawn(false))
+
+        assertEquals(RiskState.DISTRACTED, assessment.riskState)
+        assertEquals(listOf("looking_away"), assessment.reasons)
     }
 
     private fun yawn(sustained: Boolean) = YawnStatus(

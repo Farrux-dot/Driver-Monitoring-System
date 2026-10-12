@@ -6,10 +6,14 @@ import com.example.dms.core.contracts.RiskState
 
 data class RiskConfig(
     val continuousLookingAwayHighRiskSeconds: Double = 10.0,
+    val historicalPerclosRiskHoldSeconds: Double = 2.0,
 ) {
     init {
         require(continuousLookingAwayHighRiskSeconds > 0.0) {
             "continuousLookingAwayHighRiskSeconds must be positive."
+        }
+        require(historicalPerclosRiskHoldSeconds >= 0.0) {
+            "historicalPerclosRiskHoldSeconds cannot be negative."
         }
     }
 }
@@ -40,6 +44,10 @@ class RiskEngine(
             distraction.lookingAwayDurationSeconds >=
             config.continuousLookingAwayHighRiskSeconds
         val yawnSupport = yawn.sustainedYawnObserved
+        val historicalPerclosOnly =
+            drowsiness.recoveryPhase == DrowsinessRecoveryPhase.HISTORICAL_PERCLOS_ONLY
+        val historicalRiskExpired = historicalPerclosOnly &&
+            drowsiness.historicalRecoverySeconds >= config.historicalPerclosRiskHoldSeconds
 
         return when {
             drowsinessHigh -> RiskAssessment(
@@ -59,7 +67,7 @@ class RiskEngine(
                 RiskState.HIGH_RISK,
                 listOf("continuous_looking_away"),
             )
-            drowsinessElevated && lookingAway -> RiskAssessment(
+            drowsinessElevated && lookingAway && (!historicalRiskExpired || yawnSupport) -> RiskAssessment(
                 RiskState.HIGH_RISK,
                 reasons(
                     if (
@@ -74,24 +82,27 @@ class RiskEngine(
                     "looking_away",
                 ),
             )
-            drowsinessElevated -> RiskAssessment(
-                RiskState.DROWSY,
-                reasons(
-                    if (
-                        drowsiness.recoveryPhase ==
-                        DrowsinessRecoveryPhase.HISTORICAL_PERCLOS_ONLY
-                    ) {
-                        "historical_perclos_evidence"
-                    } else {
-                        "elevated_drowsiness"
-                    },
-                    yawnSupport,
-                ),
-                activeWarningRequired =
-                    drowsiness.recoveryPhase !=
-                    DrowsinessRecoveryPhase.HISTORICAL_PERCLOS_ONLY || yawnSupport,
-            )
             lookingAway -> RiskAssessment(RiskState.DISTRACTED, listOf("looking_away"))
+            drowsinessElevated -> RiskAssessment(
+                riskState = if (historicalRiskExpired && !yawnSupport) {
+                    RiskState.NORMAL
+                } else {
+                    RiskState.DROWSY
+                },
+                reasons = if (historicalRiskExpired && !yawnSupport) {
+                    emptyList()
+                } else {
+                    reasons(
+                        if (historicalPerclosOnly) {
+                            "historical_perclos_evidence"
+                        } else {
+                            "elevated_drowsiness"
+                        },
+                        yawnSupport,
+                    )
+                },
+                activeWarningRequired = !historicalPerclosOnly || yawnSupport,
+            )
             drowsiness.state == DrowsinessState.INSUFFICIENT_DATA -> RiskAssessment(
                 RiskState.MONITORING_LIMITED,
                 listOf("insufficient_eye_data"),

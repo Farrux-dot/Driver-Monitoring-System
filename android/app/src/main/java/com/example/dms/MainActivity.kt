@@ -321,12 +321,13 @@ private fun CameraStatusOverlay(
                 observation.score?.let { score ->
                     String.format(
                         Locale.US,
-                        "Drowsiness: %s | Score %.1f | History %s | Recovery %s %.1fs",
+                        "Drowsiness: %s | Score %.1f | History %s | Recovery %s open %.1fs / history %.1fs",
                         observation.state.name.lowercase(),
                         score,
                         observation.historicalPerclosState.name.lowercase(),
                         observation.recoveryPhase.name.lowercase(),
                         observation.confirmedOpenSeconds,
+                        observation.historicalRecoverySeconds,
                     )
                 } ?: "Drowsiness: insufficient data"
             } ?: "Drowsiness: unavailable",

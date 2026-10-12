@@ -53,6 +53,7 @@ data class DrowsinessObservation(
     val historicalPerclosState: DrowsinessState = DrowsinessState.NORMAL,
     val recoveryPhase: DrowsinessRecoveryPhase = DrowsinessRecoveryPhase.NONE,
     val confirmedOpenSeconds: Double = 0.0,
+    val historicalRecoverySeconds: Double = 0.0,
 )
 
 /** Converts Milestone 6 temporal observations into the approved Desktop score. */
@@ -61,6 +62,7 @@ class DrowsinessAssessor(
 ) {
     private var acuteHighActive = false
     private var historicalRecoveryActive = false
+    private var historicalRecoveryStartedAt: Double? = null
     private var openSince: Double? = null
     private var lastTimestamp: Double? = null
 
@@ -110,6 +112,7 @@ class DrowsinessAssessor(
         if (currentProlongedClosure && rawState == DrowsinessState.HIGH) {
             acuteHighActive = true
             historicalRecoveryActive = false
+            historicalRecoveryStartedAt = null
             openSince = null
         }
 
@@ -125,6 +128,11 @@ class DrowsinessAssessor(
                         openSince = null
                         historicalRecoveryActive =
                             historicalPerclosState != DrowsinessState.NORMAL
+                        historicalRecoveryStartedAt = if (historicalRecoveryActive) {
+                            timestampSeconds
+                        } else {
+                            null
+                        }
                         recoveryPhase = historicalRecoveryPhase(historicalPerclosState)
                         capHistoricalHigh(rawState)
                     } else {
@@ -143,6 +151,7 @@ class DrowsinessAssessor(
             openSince = null
             if (historicalRecoveryActive && historicalPerclosState == DrowsinessState.NORMAL) {
                 historicalRecoveryActive = false
+                historicalRecoveryStartedAt = null
             }
             if (historicalRecoveryActive) {
                 recoveryPhase = DrowsinessRecoveryPhase.HISTORICAL_PERCLOS_ONLY
@@ -162,6 +171,9 @@ class DrowsinessAssessor(
             historicalPerclosState = historicalPerclosState,
             recoveryPhase = recoveryPhase,
             confirmedOpenSeconds = confirmedOpenSeconds,
+            historicalRecoverySeconds = historicalRecoveryStartedAt?.let {
+                timestampSeconds - it
+            } ?: 0.0,
         )
     }
 

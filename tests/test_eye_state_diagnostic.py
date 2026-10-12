@@ -87,8 +87,8 @@ def test_high_risk_recovery_preserves_historical_perclos_without_active_warning(
     yawn = YawnStatus(MouthState.CLOSED, 0.0, 0, None, False)
 
     monitor.update(_status(EyeState.OPEN), 0.0)
-    monitor.update(_status(EyeState.CLOSED), 1.0)
-    high = monitor.update(_status(EyeState.CLOSED, 1.0, prolonged=True), 2.0)
+    monitor.update(_status(EyeState.CLOSED), 0.1)
+    high = monitor.update(_status(EyeState.CLOSED, 1.9, prolonged=True), 2.0)
     high_risk = engine.evaluate(drowsiness=high, distraction=distraction, yawn=yawn)
     high_alert = manager.update(high_risk, 2.0)
     latch.update(high_alert, 2.0)
@@ -99,7 +99,13 @@ def test_high_risk_recovery_preserves_historical_perclos_without_active_warning(
     recovered_risk = engine.evaluate(drowsiness=recovered, distraction=distraction, yawn=yawn)
     recovered_alert = manager.update(recovered_risk, 3.1)
     retained = latch.update(recovered_alert, 3.1)
-    cleared = latch.update(manager.update(recovered_risk, 5.101), 5.101)
+    historical_expired = monitor.update(_status(EyeState.OPEN), 5.101)
+    normal_risk = engine.evaluate(
+        drowsiness=historical_expired,
+        distraction=distraction,
+        yawn=yawn,
+    )
+    cleared = latch.update(manager.update(normal_risk, 5.101), 5.101)
 
     assert high.state is DrowsinessState.HIGH
     assert high_alert.level is AlertLevel.PERSISTENT
@@ -114,6 +120,8 @@ def test_high_risk_recovery_preserves_historical_perclos_without_active_warning(
     assert recovered_alert.level is AlertLevel.NONE
     assert recovered_alert.cancel_active_output is True
     assert retained.visible is True and retained.is_held is True
+    assert normal_risk.risk_level is RiskLevel.NORMAL
+    assert historical_expired.perclos is not None and historical_expired.perclos > 0.25
     assert cleared.visible is False
 
 

@@ -17,8 +17,10 @@ open eyes must be observed for one configurable second before acute high risk
 is cleared. Rolling PERCLOS is not reset. If it remains elevated, the analytical
 risk becomes `DROWSY` with reason `historical_perclos_evidence`, but that
 historical-only state does not keep an active audio/vibration warning running.
-A current yawn, looking-away condition, or new prolonged closure remains able
-to produce a new active warning.
+It remains `DROWSY` for a configurable two-second recovery hold, then current
+risk returns to `NORMAL` even though the rolling PERCLOS diagnostic continues
+to decay naturally. A current yawn, looking-away condition, or new prolonged
+closure remains able to produce a new active warning.
 
 Sustained mouth opening is supporting context only; on its own it does not
 trigger `DROWSY`. This prototype is not an automotive-certified safety system.

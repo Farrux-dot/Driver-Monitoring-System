@@ -39,12 +39,14 @@ observations restart confirmation. At confirmation:
 - active alert becomes L0 and device output is canceled;
 - the prior visual warning remains as cleared history for the configured
   two-second visual hold.
+- historical-only current risk returns from `DROWSY` to `NORMAL` after the
+  configurable two-second historical-risk hold, while PERCLOS remains intact.
 
 Therefore, with default settings, persistent L3 and device output clear 1.0
-second after the first continuously valid OPEN observation. The retained L3
-visual history clears 2.0 seconds later, or 3.0 seconds after reopening in
-total. At discrete camera rates, detection can add at most approximately one
-analyzed-frame interval.
+second after the first continuously valid OPEN observation. Historical-only
+`DROWSY` risk and the retained L3 visual history both clear 2.0 seconds later,
+or 3.0 seconds after reopening in total. At discrete camera rates, detection
+can add at most approximately one analyzed-frame interval.
 
 A new prolonged closure exits recovery and becomes immediately eligible for a
 new active warning. High PERCLOS that did not arise inside post-event recovery

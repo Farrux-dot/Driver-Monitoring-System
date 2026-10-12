@@ -81,10 +81,12 @@ from unverified frames or silently learn while the eyes may be closed.
   time accumulates.
 - Android `0.7.2` requires 1.0 second of continuous valid reopening before an
   acute high-risk closure is cleared. Elevated historical PERCLOS remains
-  visible and produces an analytical `DROWSY` state, but does not by itself keep
-  L3, audio, or vibration active. The alert manager returns L0 for this
-  historical-only condition, cancels device output, and the visual latch shows
-  the cleared event for two seconds before hiding it.
+  visible and produces an analytical `DROWSY` state for at most two additional
+  seconds, but does not keep L3, audio, or vibration active. Current risk then
+  returns to `NORMAL` while PERCLOS continues its natural rolling decay. The
+  alert manager returns L0 for this historical-only condition, cancels device
+  output, and the visual latch shows the cleared event for two seconds before
+  hiding it.
 - `UNKNOWN` eye observations restart the one-second recovery confirmation;
   they are never treated as proof that the eyes reopened.
 

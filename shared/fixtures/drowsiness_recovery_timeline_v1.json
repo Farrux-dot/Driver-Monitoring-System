@@ -32,7 +32,7 @@
     {
       "timestamp_s": 3.1,
       "input": {"eye_state": "open", "closure_s": 0.0, "prolonged": false, "perclos": 0.54},
-      "expected": {"drowsiness_state": "elevated", "recovery_phase": "historical_perclos_only", "risk_state": "drowsy", "reasons": ["historical_perclos_evidence"], "active_warning": false, "alert_level": 0, "cancel_output": false, "display_level": 0, "display_held": false}
+      "expected": {"drowsiness_state": "elevated", "recovery_phase": "historical_perclos_only", "risk_state": "normal", "reasons": [], "active_warning": false, "alert_level": 0, "cancel_output": false, "display_level": 0, "display_held": false}
     },
     {
       "timestamp_s": 3.2,

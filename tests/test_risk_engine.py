@@ -1,8 +1,14 @@
 """Unit tests for explicit prototype risk-engine precedence rules."""
 
+import pytest
+
 from dms.features.mouth_analysis import MouthState, YawnStatus
 from dms.monitoring.distraction import AttentionState, DistractionObservation
-from dms.monitoring.drowsiness import DrowsinessObservation, DrowsinessState
+from dms.monitoring.drowsiness import (
+    DrowsinessObservation,
+    DrowsinessRecoveryPhase,
+    DrowsinessState,
+)
 from dms.monitoring.risk_engine import RiskEngine, RiskLevel
 
 
@@ -67,3 +73,30 @@ def test_insufficient_data_and_normal_are_distinguished() -> None:
                            distraction=_distraction(AttentionState.FORWARD), yawn=_yawn()).risk_level is RiskLevel.MONITORING_LIMITED
     assert engine.evaluate(drowsiness=_drowsiness(DrowsinessState.NORMAL),
                            distraction=_distraction(AttentionState.FORWARD), yawn=_yawn()).risk_level is RiskLevel.NORMAL
+
+
+def test_invalid_historical_perclos_risk_hold_is_rejected() -> None:
+    with pytest.raises(ValueError, match="historical_perclos_risk_hold_seconds"):
+        RiskEngine(historical_perclos_risk_hold_seconds=-0.1)
+
+
+def test_expired_historical_perclos_does_not_hide_current_distraction() -> None:
+    historical = DrowsinessObservation(
+        DrowsinessState.ELEVATED,
+        54.0,
+        0.54,
+        20.0,
+        0.5,
+        0.0,
+        recovery_phase=DrowsinessRecoveryPhase.HISTORICAL_PERCLOS_ONLY,
+        historical_recovery_seconds=2.0,
+    )
+
+    assessment = RiskEngine().evaluate(
+        drowsiness=historical,
+        distraction=_distraction(AttentionState.LOOKING_AWAY, 3.0),
+        yawn=_yawn(),
+    )
+
+    assert assessment.risk_level is RiskLevel.DISTRACTED
+    assert assessment.reasons == ("looking_away",)

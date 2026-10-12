@@ -40,6 +40,7 @@ class DrowsinessObservation:
     historical_perclos_state: DrowsinessState = DrowsinessState.NORMAL
     recovery_phase: DrowsinessRecoveryPhase = DrowsinessRecoveryPhase.NONE
     confirmed_open_seconds: float = 0.0
+    historical_recovery_seconds: float = 0.0
 
 
 @dataclass(frozen=True)
@@ -87,6 +88,7 @@ class DrowsinessMonitor:
         self._last_timestamp: float | None = None
         self._acute_high_active = False
         self._historical_recovery_active = False
+        self._historical_recovery_started_at: float | None = None
         self._open_since: float | None = None
 
     def update(self, eye_status: EyeClosureStatus, timestamp_seconds: float) -> DrowsinessObservation:
@@ -117,6 +119,7 @@ class DrowsinessMonitor:
         if current_prolonged and raw_state is DrowsinessState.HIGH:
             self._acute_high_active = True
             self._historical_recovery_active = False
+            self._historical_recovery_started_at = None
             self._open_since = None
 
         recovery_phase = DrowsinessRecoveryPhase.NONE
@@ -131,6 +134,9 @@ class DrowsinessMonitor:
                     self._open_since = None
                     self._historical_recovery_active = (
                         historical_state is not DrowsinessState.NORMAL
+                    )
+                    self._historical_recovery_started_at = (
+                        timestamp_seconds if self._historical_recovery_active else None
                     )
                     recovery_phase = self._historical_phase(historical_state)
                     state = self._cap_historical_high(raw_state)
@@ -147,6 +153,7 @@ class DrowsinessMonitor:
                 and historical_state is DrowsinessState.NORMAL
             ):
                 self._historical_recovery_active = False
+                self._historical_recovery_started_at = None
             if self._historical_recovery_active:
                 recovery_phase = DrowsinessRecoveryPhase.HISTORICAL_PERCLOS_ONLY
                 state = self._cap_historical_high(raw_state)
@@ -164,6 +171,11 @@ class DrowsinessMonitor:
             historical_state,
             recovery_phase,
             confirmed_open_seconds,
+            (
+                timestamp_seconds - self._historical_recovery_started_at
+                if self._historical_recovery_started_at is not None
+                else 0.0
+            ),
         )
 
     def _prune(self, window_start: float) -> None:

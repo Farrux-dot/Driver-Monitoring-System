@@ -96,6 +96,12 @@ vibration, and allows the visual latch to retain the prior event for two
 seconds. A new prolonged closure or combined current risk bypasses this
 historical-only suppression and can immediately start a new L3 event.
 
+The analytical `DROWSY` risk from historical-only PERCLOS is limited by
+`historical_perclos_risk_hold_seconds` (default `2.0`). Once that hold expires,
+current risk becomes `NORMAL`; the PERCLOS value and elevated historical
+drowsiness diagnostic remain untouched. Current sustained yawn, distraction,
+or a new prolonged closure still takes precedence and can produce a new risk.
+
 Camera lifecycle stops reset active alert escalation and cancel current device
 output so background time is not counted as continued driver risk.
 
