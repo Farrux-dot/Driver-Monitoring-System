@@ -19,6 +19,7 @@ import com.example.dms.core.contracts.RiskState
 import com.example.dms.core.contracts.SessionStartV1
 import com.example.dms.core.contracts.ValidityV1
 import java.io.ByteArrayOutputStream
+import java.io.RandomAccessFile
 import java.time.Instant
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.json.Json
@@ -143,8 +144,48 @@ class JsonlSessionStoreTest {
         assertTrue(runCatching { safeIdentifier("---", "subject") }.isFailure)
     }
 
-    private fun store() = JsonlSessionStore(
-        logDirectory = temporaryFolder.newFolder("logs-${System.nanoTime()}"),
+    @Test
+    fun interruptedPartialJsonTailIsTruncatedWithoutLosingFlushedRecords() {
+        val directory = temporaryFolder.newFolder("recovery-partial")
+        val original = store(directory)
+        original.start("Driver_01", camera(), 1_000, 0, 0)
+        original.record(snapshot(1_100))
+        val completed = requireNotNull(original.stop())
+        completed.file.appendText("{\"incomplete\":")
+
+        val recovered = store(directory)
+        val lines = completed.file.readLines()
+
+        assertEquals(1, recovered.recoveredInterruptedSessionCount)
+        assertEquals(2, lines.size)
+        json.decodeFromString<SessionStartV1>(lines[0])
+        json.decodeFromString<ObservationEventV1>(lines[1])
+    }
+
+    @Test
+    fun completeJsonTailMissingOnlyNewlineIsPreserved() {
+        val directory = temporaryFolder.newFolder("recovery-newline")
+        val original = store(directory)
+        original.start("Driver_01", camera(), 1_000, 0, 0)
+        original.record(snapshot(1_100))
+        val completed = requireNotNull(original.stop())
+        RandomAccessFile(completed.file, "rw").use { file ->
+            file.setLength(file.length() - 1)
+        }
+
+        val recovered = store(directory)
+        val lines = completed.file.readLines()
+
+        assertEquals(1, recovered.recoveredInterruptedSessionCount)
+        assertEquals(2, lines.size)
+        json.decodeFromString<ObservationEventV1>(lines[1])
+        assertEquals('\n'.code.toByte(), completed.file.readBytes().last())
+    }
+
+    private fun store(
+        directory: java.io.File = temporaryFolder.newFolder("logs-${System.nanoTime()}"),
+    ) = JsonlSessionStore(
+        logDirectory = directory,
         environment = RecordingEnvironment(
             appVersion = "0.8.0-test",
             device = DeviceMetadataV1("test-phone", "Android test", null),

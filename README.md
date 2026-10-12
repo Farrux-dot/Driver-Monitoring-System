@@ -42,6 +42,10 @@ Android `0.9.1` hardens repeated-blink handling by requiring bilateral
 low-EAR evidence for closure, keeps PERCLOS-only history separate from current
 acute closure, and formalizes independent monitoring/recording lifecycle
 states with truthful STOPPED/STARTING/ACTIVE/ERROR presentation.
+Android `0.10.0` implements Milestone 11 lifecycle and permission safety:
+foreground-only camera processing, rotation-safe controller recreation,
+interruption-aware recording finalization, permission/error recovery, resource
+release, duplicate-start protection, and interrupted JSONL-tail recovery.
 See
 `docs/android_toolchain.md`,
 `docs/android_contracts.md`, `docs/android_camerax.md`, and
@@ -50,7 +54,7 @@ See
 `docs/android_head_pose_distraction.md`, `docs/android_risk_alerts.md`, and
 `docs/android_eye_state_diagnostic.md`, plus
 `docs/android_drowsiness_recovery.md`, `docs/android_session_recording.md`, and
-`docs/android_ui_v1.md`.
+`docs/android_ui_v1.md`, plus `docs/android_lifecycle_permissions.md`.
 
 Open the `android` directory in Android Studio to run the Android app. The first
 launch requests camera permission; frames remain on the device and are neither

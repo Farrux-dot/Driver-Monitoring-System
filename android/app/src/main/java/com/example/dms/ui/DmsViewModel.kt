@@ -23,8 +23,10 @@ internal enum class DmsDisplayMode {
 }
 
 internal data class DmsUiState(
-    val monitoringStatus: MonitoringStatus = MonitoringStatus.STARTING,
+    val monitoringStatus: MonitoringStatus = MonitoringStatus.STOPPED,
     val stopMonitoringPending: Boolean = false,
+    val monitoringMessage: String? = null,
+    val cameraControllerGeneration: Int = 0,
     val displayMode: DmsDisplayMode = DmsDisplayMode.DRIVER,
     val subjectId: String = "Driver_01",
     val camera: CameraPreviewState = CameraPreviewState(),
@@ -84,30 +86,67 @@ internal class DmsViewModel(application: Application) : AndroidViewModel(applica
 
     fun startMonitoring() {
         val transition = lifecycleCoordinator.startMonitoring()
-        publishControlTransition(transition, resetCamera = true)
+        publishControlTransition(transition)
+        execute(transition.command)
     }
 
     fun stopMonitoring() {
         val transition = lifecycleCoordinator.requestStopMonitoring(
             mutableState.value.recording.phase,
         )
-        publishControlTransition(transition, resetCamera = !transition.state.monitoringEngaged)
+        publishControlTransition(transition)
+        execute(transition.command)
+    }
+
+    fun onHostStarted(cameraPermissionGranted: Boolean) {
+        val transition = lifecycleCoordinator.onHostStarted(
+            permissionGranted = cameraPermissionGranted,
+            recordingPhase = mutableState.value.recording.phase,
+        )
+        publishControlTransition(transition)
+        execute(transition.command)
+    }
+
+    fun onHostStopped(changingConfigurations: Boolean) {
+        val transition = lifecycleCoordinator.onHostStopped(
+            recordingPhase = mutableState.value.recording.phase,
+            changingConfigurations = changingConfigurations,
+        )
+        publishControlTransition(transition)
+        execute(transition.command)
+    }
+
+    fun onCameraPermissionChanged(granted: Boolean) {
+        val transition = lifecycleCoordinator.onCameraPermissionChanged(
+            granted = granted,
+            recordingPhase = mutableState.value.recording.phase,
+        )
+        publishControlTransition(transition)
         execute(transition.command)
     }
 
     fun onCameraStateChanged(camera: CameraPreviewState) {
-        val transition = lifecycleCoordinator.onCameraStatus(camera.status)
+        val transition = lifecycleCoordinator.onCameraStatus(
+            status = camera.status,
+            recordingPhase = mutableState.value.recording.phase,
+        )
         mutableState.update { current ->
-            if (transition.state.monitoringStatus == MonitoringStatus.STOPPED) {
+            if (
+                transition.state.monitoringStatus == MonitoringStatus.STOPPED ||
+                transition.clearCameraState
+            ) {
                 current
             } else {
                 current.copy(
                     monitoringStatus = transition.state.monitoringStatus,
                     stopMonitoringPending = transition.state.stopMonitoringPending,
+                    monitoringMessage = camera.errorMessage
+                        ?: transition.state.statusMessage,
                     camera = camera,
                 )
             }
         }
+        execute(transition.command)
     }
 
     fun onObservationAnalyzed(
@@ -138,27 +177,41 @@ internal class DmsViewModel(application: Application) : AndroidViewModel(applica
             current.copy(
                 monitoringStatus = transition.state.monitoringStatus,
                 stopMonitoringPending = transition.state.stopMonitoringPending,
-                camera = if (transition.state.monitoringStatus == MonitoringStatus.STOPPED) {
-                    CameraPreviewState()
-                } else {
-                    current.camera
-                },
+                monitoringMessage = transition.state.statusMessage,
+                cameraControllerGeneration = current.cameraControllerGeneration +
+                    if (transition.restartCameraController) 1 else 0,
+                camera = cameraStateForTransition(current.camera, transition),
                 recording = recording,
             )
         }
         execute(transition.command)
     }
 
-    private fun publishControlTransition(
-        transition: LifecycleTransition,
-        resetCamera: Boolean,
-    ) {
+    private fun publishControlTransition(transition: LifecycleTransition) {
         mutableState.update { current ->
             current.copy(
                 monitoringStatus = transition.state.monitoringStatus,
                 stopMonitoringPending = transition.state.stopMonitoringPending,
-                camera = if (resetCamera) CameraPreviewState() else current.camera,
+                monitoringMessage = transition.state.statusMessage,
+                cameraControllerGeneration = current.cameraControllerGeneration +
+                    if (transition.restartCameraController) 1 else 0,
+                camera = cameraStateForTransition(current.camera, transition),
             )
+        }
+    }
+
+    private fun cameraStateForTransition(
+        current: CameraPreviewState,
+        transition: LifecycleTransition,
+    ): CameraPreviewState {
+        if (!transition.clearCameraState) return current
+        return if (transition.state.monitoringStatus == MonitoringStatus.ERROR) {
+            CameraPreviewState(
+                status = com.example.dms.camera.CameraPreviewStatus.ERROR,
+                errorMessage = transition.state.statusMessage,
+            )
+        } else {
+            CameraPreviewState()
         }
     }
 

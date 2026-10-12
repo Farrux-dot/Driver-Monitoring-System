@@ -74,7 +74,12 @@ internal class AndroidRecordingController(
             ),
         ),
     )
-    private var state = RecordingUiState(savedSessions = store.completedSessions())
+    private var state = RecordingUiState(
+        savedSessions = store.completedSessions(),
+        statusMessage = store.recoveredInterruptedSessionCount.takeIf { it > 0 }?.let { count ->
+            "Recovered $count interrupted session ${if (count == 1) "file" else "files"}."
+        },
+    )
 
     init {
         publish(state)

@@ -21,6 +21,7 @@ import com.example.dms.core.contracts.ValidityV1
 import java.io.BufferedWriter
 import java.io.File
 import java.io.OutputStream
+import java.io.RandomAccessFile
 import java.nio.charset.StandardCharsets
 import java.time.Instant
 import java.time.ZoneOffset
@@ -95,6 +96,7 @@ internal class JsonlSessionStore(
         ignoreUnknownKeys = false
     }
     private var active: ActiveRecording? = null
+    val recoveredInterruptedSessionCount: Int = recoverInterruptedSessionTails()
 
     @Synchronized
     fun start(
@@ -292,6 +294,57 @@ internal class JsonlSessionStore(
             .mapNotNull(::readSessionHeader)
     }
 
+    /**
+     * Makes an abruptly interrupted JSONL file readable again.
+     *
+     * Cleanly finalized files already end in a newline. If process death left
+     * a complete final JSON object without its newline, the newline is added.
+     * If the final object is partial, only that incomplete tail is truncated;
+     * all previously flushed records remain untouched.
+     */
+    private fun recoverInterruptedSessionTails(): Int {
+        if (!logDirectory.isDirectory) return 0
+        return logDirectory.listFiles { file -> file.isFile && file.extension == "jsonl" }
+            .orEmpty()
+            .count(::recoverInterruptedTail)
+    }
+
+    private fun recoverInterruptedTail(file: File): Boolean = runCatching {
+        RandomAccessFile(file, "rw").use { randomFile ->
+            val length = randomFile.length()
+            if (length == 0L) return@use false
+            randomFile.seek(length - 1)
+            if (randomFile.readByte().toInt() == NEWLINE_BYTE) return@use false
+
+            var cursor = length - 1
+            while (cursor >= 0) {
+                randomFile.seek(cursor)
+                if (randomFile.readByte().toInt() == NEWLINE_BYTE) break
+                cursor -= 1
+            }
+            val tailStart = cursor + 1
+            val tailLength = length - tailStart
+            if (tailLength <= 0 || tailLength > MAX_RECOVERABLE_LINE_BYTES) {
+                randomFile.setLength(tailStart)
+                return@use true
+            }
+
+            val tail = ByteArray(tailLength.toInt())
+            randomFile.seek(tailStart)
+            randomFile.readFully(tail)
+            val completeJson = runCatching {
+                json.parseToJsonElement(String(tail, StandardCharsets.UTF_8))
+            }.isSuccess
+            if (completeJson) {
+                randomFile.seek(length)
+                randomFile.write(NEWLINE_BYTE)
+            } else {
+                randomFile.setLength(tailStart)
+            }
+            true
+        }
+    }.getOrDefault(false)
+
     private fun readSessionHeader(file: File): CompletedRecordingSession? = runCatching {
         val firstLine = file.bufferedReader(StandardCharsets.UTF_8).use { it.readLine() }
             ?: return@runCatching null
@@ -331,6 +384,8 @@ internal class JsonlSessionStore(
 
     private companion object {
         const val FLUSH_INTERVAL_MILLIS = 1_000L
+        const val NEWLINE_BYTE = 10
+        const val MAX_RECOVERABLE_LINE_BYTES = 1_048_576L
         val SESSION_TIME_FORMAT: DateTimeFormatter =
             DateTimeFormatter.ofPattern("yyyyMMdd'T'HHmmss'Z'")
                 .withZone(ZoneOffset.UTC)

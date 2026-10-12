@@ -76,7 +76,12 @@ internal fun DmsMonitoringScreen(
         onResult = { destination -> destination?.let(viewModel::exportSelected) },
     )
 
-    DisposableEffect(uiState.monitoringEngaged, previewView, lifecycleOwner) {
+    DisposableEffect(
+        uiState.monitoringEngaged,
+        uiState.cameraControllerGeneration,
+        previewView,
+        lifecycleOwner,
+    ) {
         if (!uiState.monitoringEngaged) return@DisposableEffect onDispose { }
         val cameraController = CameraPreviewController(
             context = context,
@@ -187,7 +192,9 @@ private fun CameraPane(
                     )
                     Text(
                         if (state.monitoringStatus == MonitoringStatus.ERROR) {
-                            state.camera.errorMessage ?: "Camera monitoring error"
+                            state.monitoringMessage
+                                ?: state.camera.errorMessage
+                                ?: "Camera monitoring error"
                         } else {
                             "Start monitoring to activate the front camera"
                         },
@@ -292,7 +299,9 @@ private fun DriverSummary(state: DmsUiState) {
                 when (state.monitoringStatus) {
                     MonitoringStatus.STOPPED -> "Monitoring is stopped"
                     MonitoringStatus.STARTING -> "Camera is starting"
-                    MonitoringStatus.ERROR -> state.camera.errorMessage ?: "Camera error"
+                    MonitoringStatus.ERROR -> state.monitoringMessage
+                        ?: state.camera.errorMessage
+                        ?: "Camera error"
                     MonitoringStatus.ACTIVE -> "No active warning"
                 }
             },
@@ -361,7 +370,9 @@ private fun MonitoringControls(state: DmsUiState, onStart: () -> Unit, onStop: (
                     "Camera analysis and safety alerts are active."
                 state.monitoringStatus == MonitoringStatus.STARTING -> "Camera monitoring is starting."
                 state.monitoringStatus == MonitoringStatus.ERROR ->
-                    state.camera.errorMessage ?: "Camera monitoring could not start."
+                    state.monitoringMessage
+                        ?: state.camera.errorMessage
+                        ?: "Camera monitoring could not start."
                 else -> "Camera analysis and safety alerts are stopped."
             },
             color = DmsColors.TextSecondary,
@@ -536,7 +547,9 @@ private fun AlertCard(state: DmsUiState, modifier: Modifier = Modifier) {
                     state.monitoringStatus == MonitoringStatus.STARTING ->
                         "Waiting for the front camera"
                     state.monitoringStatus == MonitoringStatus.ERROR ->
-                        state.camera.errorMessage ?: "Camera monitoring error"
+                        state.monitoringMessage
+                            ?: state.camera.errorMessage
+                            ?: "Camera monitoring error"
                     visible -> display.message
                     else -> "Driver state is currently clear"
                 },

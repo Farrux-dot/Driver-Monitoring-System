@@ -5,6 +5,8 @@ import android.os.SystemClock
 import android.util.Log
 import android.util.Size
 import androidx.camera.core.CameraSelector
+import androidx.camera.core.Camera
+import androidx.camera.core.CameraState
 import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.ImageProxy
 import androidx.camera.core.Preview
@@ -22,6 +24,7 @@ import androidx.core.view.doOnLayout
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.Observer
 import com.example.dms.alerts.AndroidAlertSignalEmitter
 import com.example.dms.core.alerts.AlertDecision
 import com.example.dms.core.alerts.AlertDisplayState
@@ -116,22 +119,17 @@ internal class CameraPreviewController(
     private val visualAlertLatch = VisualAlertLatch()
     private val alertSignalEmitter = AndroidAlertSignalEmitter(appContext)
     private val lifecycleObserver = LifecycleEventObserver { _, event ->
-        if (event == Lifecycle.Event.ON_STOP && !closed.get()) {
-            val timestampSeconds = SystemClock.elapsedRealtimeNanos() / NANOS_PER_SECOND
-            analysisExecutor.execute {
-                temporalMonitor.update(
-                    averageEar = null,
-                    openingRatio = null,
-                    timestampSeconds = timestampSeconds,
-                )
-                distractionTracker.markCameraUnavailable(timestampSeconds)
-                val inactiveDecision = alertManager.update(
-                    RiskAssessment(RiskState.MONITORING_LIMITED, listOf("camera_inactive")),
-                    timestampSeconds,
-                )
-                visualAlertLatch.update(inactiveDecision, timestampSeconds)
-                alertSignalEmitter.cancel()
-            }
+        when (event) {
+            Lifecycle.Event.ON_PAUSE -> alertSignalEmitter.cancel()
+            Lifecycle.Event.ON_STOP -> close()
+            else -> Unit
+        }
+    }
+    private val cameraStateObserver = Observer<CameraState> { cameraState ->
+        val error = cameraState.error ?: return@Observer
+        if (!closed.get()) {
+            alertSignalEmitter.cancel()
+            reportError("Front camera became unavailable (CameraX error ${error.code}).")
         }
     }
     private val imageTransformFactory = ImageProxyTransformFactory().apply {
@@ -142,8 +140,10 @@ internal class CameraPreviewController(
         setUsingCropRect(false)
     }
     private val closed = AtomicBoolean(false)
+    private val started = AtomicBoolean(false)
 
     private var cameraProvider: ProcessCameraProvider? = null
+    private var boundCamera: Camera? = null
     private var previewUseCase: Preview? = null
     private var analysisUseCase: ImageAnalysis? = null
     private var framesAnalyzed = 0L
@@ -158,7 +158,7 @@ internal class CameraPreviewController(
     }
 
     fun start() {
-        if (closed.get()) return
+        if (closed.get() || !started.compareAndSet(false, true)) return
 
         publish(CameraPreviewState())
         val providerFuture = ProcessCameraProvider.getInstance(appContext)
@@ -222,8 +222,10 @@ internal class CameraPreviewController(
 
         try {
             provider.unbindAll()
-            provider.bindToLifecycle(lifecycleOwner, selector, useCaseGroup)
+            val camera = provider.bindToLifecycle(lifecycleOwner, selector, useCaseGroup)
+            camera.cameraInfo.cameraState.observe(lifecycleOwner, cameraStateObserver)
             cameraProvider = provider
+            boundCamera = camera
             previewUseCase = preview
             analysisUseCase = analysis
             publish(CameraPreviewState(status = CameraPreviewStatus.ACTIVE))
@@ -460,6 +462,7 @@ internal class CameraPreviewController(
     }
 
     private fun reportError(message: String, error: Throwable? = null) {
+        alertSignalEmitter.cancel()
         if (error == null) {
             Log.e(TAG, message)
         } else {
@@ -483,12 +486,15 @@ internal class CameraPreviewController(
         if (!closed.compareAndSet(false, true)) return
 
         lifecycleOwner.lifecycle.removeObserver(lifecycleObserver)
+        boundCamera?.cameraInfo?.cameraState?.removeObserver(cameraStateObserver)
+        alertSignalEmitter.cancel()
         analysisUseCase?.clearAnalyzer()
         val preview = previewUseCase
         val analysis = analysisUseCase
         if (preview != null && analysis != null) {
             cameraProvider?.unbind(preview, analysis)
         }
+        boundCamera = null
         analysisExecutor.execute {
             faceLandmarkerProcessor.close()
             alertSignalEmitter.close()
