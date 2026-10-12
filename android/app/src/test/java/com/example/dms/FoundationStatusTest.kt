@@ -6,11 +6,11 @@ import org.junit.Test
 
 class FoundationStatusTest {
     @Test
-    fun milestoneNineDescribesOptionalPrivacyConsciousRecording() {
+    fun milestoneTenDescribesTheSeparatedMonitoringInterface() {
         val status = foundationStatus()
 
-        assertEquals("Android Milestone 9", status.milestone)
-        assertTrue(status.detail.contains("optional derived-data JSONL recording"))
-        assertTrue(status.detail.contains("no raw video or audio"))
+        assertEquals("Android Milestone 10", status.milestone)
+        assertTrue(status.detail.contains("Driver and Developer interfaces"))
+        assertTrue(status.detail.contains("independent monitoring and JSONL recording"))
     }
 }

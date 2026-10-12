@@ -24,7 +24,10 @@ retained visual warnings, and Android audio/vibration output. Milestone 9 adds
 manual, optional research-session recording with pseudonymous subject IDs,
 automatically generated session IDs, canonical JSONL observations, safe stop,
 consecutive sessions, elapsed-time status, and Storage Access Framework export.
-Monitoring and alerts continue whether recording is active or stopped. Android
+Monitoring and alerts continue whether recording is active or stopped.
+Milestone 10 adds a responsive automotive-inspired Compose UI with simplified
+Driver Mode, detailed Developer Mode, independent monitoring controls, a
+fixed-height alert surface, and integrated recording/export controls. Android
 `0.7.1` corrected EAR/MOR distances for
 portrait pixel aspect and fixed the MediaPipe anatomical left/right eye labels.
 Android `0.7.2` separates current prolonged closure from rolling PERCLOS
@@ -33,6 +36,8 @@ erasing the valid 60-second PERCLOS measurement. Android `0.7.3` limits the
 historical-only `DROWSY` risk display to a configurable two seconds before
 returning current risk to `NORMAL`. Android `0.8.0` implements Milestone 9
 without recording raw video, audio, or facial-landmark coordinate arrays.
+Android `0.9.0` implements the Milestone 10 UI without changing validated DMS
+thresholds, temporal behavior, risk precedence, or alert policy.
 See
 `docs/android_toolchain.md`,
 `docs/android_contracts.md`, `docs/android_camerax.md`, and
@@ -40,7 +45,8 @@ See
 `docs/android_temporal_monitoring.md`, and
 `docs/android_head_pose_distraction.md`, `docs/android_risk_alerts.md`, and
 `docs/android_eye_state_diagnostic.md`, plus
-`docs/android_drowsiness_recovery.md` and `docs/android_session_recording.md`.
+`docs/android_drowsiness_recovery.md`, `docs/android_session_recording.md`, and
+`docs/android_ui_v1.md`.
 
 Open the `android` directory in Android Studio to run the Android app. The first
 launch requests camera permission; frames remain on the device and are neither
