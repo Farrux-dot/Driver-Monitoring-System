@@ -79,9 +79,14 @@ from unverified frames or silently learn while the eyes may be closed.
 - Reopening ends the current closure immediately, but legitimate historical
   closed time remains in the 60-second PERCLOS window and declines as valid open
   time accumulates.
-- When the drowsiness evidence genuinely returns to normal, the risk engine
-  returns `NORMAL`, the alert manager returns L0, and the visual latch shows the
-  cleared event for two seconds before hiding it.
+- Android `0.7.2` requires 1.0 second of continuous valid reopening before an
+  acute high-risk closure is cleared. Elevated historical PERCLOS remains
+  visible and produces an analytical `DROWSY` state, but does not by itself keep
+  L3, audio, or vibration active. The alert manager returns L0 for this
+  historical-only condition, cancels device output, and the visual latch shows
+  the cleared event for two seconds before hiding it.
+- `UNKNOWN` eye observations restart the one-second recovery confirmation;
+  they are never treated as proof that the eyes reopened.
 
 ## Automated verification
 

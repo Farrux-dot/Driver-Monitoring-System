@@ -24,7 +24,7 @@ def _fixture(name: str) -> dict[str, object]:
 
 
 def _eye_status(state: EyeState, closure_seconds: float = 0.0) -> EyeClosureStatus:
-    return EyeClosureStatus(state, closure_seconds, 0, None, False)
+    return EyeClosureStatus(state, closure_seconds, 0, None, closure_seconds >= 0.8)
 
 
 def test_drowsiness_scoring_fixture_matches_desktop() -> None:
@@ -103,6 +103,7 @@ def test_alert_timeline_fixture_matches_desktop() -> None:
         assert decision.message == expected["message"]
         assert decision.show_visual is expected["show_visual"]
         assert decision.emit_audio is expected["emit_audio"]
+        assert decision.cancel_active_output is expected.get("cancel_output", False)
         assert int(display.level) == expected["display_level"]
         assert display.message == expected["display_message"]
         assert display.visible is expected["display_visible"]

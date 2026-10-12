@@ -336,7 +336,7 @@ internal class CameraPreviewController(
                 )
             }
             distractionObservation = distraction
-            val drowsiness = drowsinessAssessor.evaluate(temporal)
+            val drowsiness = drowsinessAssessor.evaluate(temporal, timestampSeconds)
             drowsinessObservation = drowsiness
             val risk = riskEngine.evaluate(
                 drowsiness = drowsiness,
@@ -347,6 +347,9 @@ internal class CameraPreviewController(
             val alert = alertManager.update(risk, timestampSeconds)
             alertDecision = alert
             alertDisplay = visualAlertLatch.update(alert, timestampSeconds)
+            if (alert.cancelActiveOutput) {
+                alertSignalEmitter.cancel()
+            }
             if (alert.emitAudio) {
                 val signal = alertSignalEmitter.emit(alert.level)
                 if (!signal.audioStarted || !signal.vibrationStarted) {

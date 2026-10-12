@@ -40,6 +40,10 @@ class AlertPipelineInstrumentedTest {
 
             assertEquals(expected.getInt("alert_level"), decision.level.value)
             assertEquals(expected.getBoolean("emit_audio"), decision.emitAudio)
+            assertEquals(
+                expected.optBoolean("cancel_output", false),
+                decision.cancelActiveOutput,
+            )
             assertEquals(expected.getInt("display_level"), display.level.value)
             assertEquals(expected.getBoolean("display_visible"), display.visible)
             assertEquals(expected.getBoolean("display_is_held"), display.isHeld)
@@ -62,6 +66,35 @@ class AlertPipelineInstrumentedTest {
             val deviceHasVibrator = vibrator?.hasVibrator() == true
             assertEquals(deviceHasVibrator, result.vibrationStarted)
             SystemClock.sleep(LEVEL_3_SIGNAL_TEST_MS)
+        } finally {
+            emitter.close()
+        }
+    }
+
+    @Test
+    fun historicalPerclosRecoveryRequestsPhysicalOutputCancellation() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val emitter = AndroidAlertSignalEmitter(context)
+        try {
+            val manager = AlertManager()
+            val high = manager.update(
+                RiskAssessment(RiskState.HIGH_RISK, listOf("high_drowsiness")),
+                0.0,
+            )
+            assertTrue(high.emitAudio)
+            emitter.emit(high.level)
+
+            val historicalOnly = manager.update(
+                RiskAssessment(
+                    RiskState.DROWSY,
+                    listOf("historical_perclos_evidence"),
+                    activeWarningRequired = false,
+                ),
+                1.0,
+            )
+            assertEquals(AlertLevel.NONE, historicalOnly.level)
+            assertTrue(historicalOnly.cancelActiveOutput)
+            emitter.cancel()
         } finally {
             emitter.close()
         }

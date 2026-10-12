@@ -7,3 +7,4 @@ high_perclos_threshold: 0.40
 prolonged_closure_reference_seconds: 1.50
 elevated_score_threshold: 35.0
 high_score_threshold: 65.0
+confirmed_open_recovery_seconds: 1.0

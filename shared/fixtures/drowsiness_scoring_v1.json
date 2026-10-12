@@ -33,6 +33,11 @@
       "id": "components_are_capped",
       "input": {"perclos": 0.8, "observed_s": 60.0, "coverage": 1.0, "closure_s": 3.0},
       "expected": {"state": "high", "score": 100.0}
+    },
+    {
+      "id": "high_perclos_without_post_event_recovery_remains_high",
+      "input": {"perclos": 0.8, "observed_s": 20.0, "coverage": 0.3333333333333333, "closure_s": 0.0},
+      "expected": {"state": "high", "score": 70.0}
     }
   ]
 }

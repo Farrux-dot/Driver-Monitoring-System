@@ -7,7 +7,11 @@ from enum import Enum
 
 from dms.features.mouth_analysis import YawnStatus
 from dms.monitoring.distraction import AttentionState, DistractionObservation
-from dms.monitoring.drowsiness import DrowsinessObservation, DrowsinessState
+from dms.monitoring.drowsiness import (
+    DrowsinessObservation,
+    DrowsinessRecoveryPhase,
+    DrowsinessState,
+)
 
 
 class RiskLevel(str, Enum):
@@ -27,6 +31,7 @@ class RiskAssessment:
 
     risk_level: RiskLevel
     reasons: tuple[str, ...]
+    active_warning_required: bool = True
 
 
 class RiskEngine:
@@ -53,14 +58,36 @@ class RiskEngine:
         yawn_support = yawn.sustained_yawn_observed
 
         if drowsiness_high:
-            return RiskAssessment(RiskLevel.HIGH_RISK, self._reasons("high_drowsiness", yawn_support))
+            detail = None
+            if drowsiness.current_prolonged_closure:
+                detail = "current_prolonged_eye_closure"
+            elif drowsiness.recovery_phase is DrowsinessRecoveryPhase.CONFIRMING_OPEN:
+                detail = "confirming_eye_reopening"
+            return RiskAssessment(
+                RiskLevel.HIGH_RISK,
+                self._reasons("high_drowsiness", yawn_support, detail),
+            )
         if prolonged_looking_away:
             return RiskAssessment(RiskLevel.HIGH_RISK, ("continuous_looking_away",))
         if drowsiness_elevated and looking_away:
+            historical_only = (
+                drowsiness.recovery_phase
+                is DrowsinessRecoveryPhase.HISTORICAL_PERCLOS_ONLY
+            )
+            reason = "historical_perclos_evidence" if historical_only else "elevated_drowsiness"
             return RiskAssessment(RiskLevel.HIGH_RISK,
-                                  self._reasons("elevated_drowsiness", yawn_support, "looking_away"))
+                                  self._reasons(reason, yawn_support, "looking_away"))
         if drowsiness_elevated:
-            return RiskAssessment(RiskLevel.DROWSY, self._reasons("elevated_drowsiness", yawn_support))
+            historical_only = (
+                drowsiness.recovery_phase
+                is DrowsinessRecoveryPhase.HISTORICAL_PERCLOS_ONLY
+            )
+            reason = "historical_perclos_evidence" if historical_only else "elevated_drowsiness"
+            return RiskAssessment(
+                RiskLevel.DROWSY,
+                self._reasons(reason, yawn_support),
+                active_warning_required=not historical_only or yawn_support,
+            )
         if looking_away:
             return RiskAssessment(RiskLevel.DISTRACTED, ("looking_away",))
         if drowsiness.state is DrowsinessState.INSUFFICIENT_DATA:

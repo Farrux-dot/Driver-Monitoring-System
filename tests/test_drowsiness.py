@@ -6,8 +6,13 @@ from dms.features.eye_analysis import EyeClosureStatus, EyeState
 from dms.monitoring.drowsiness import DrowsinessMonitor, DrowsinessState
 
 
-def _status(eye_state: EyeState, closure_seconds: float = 0.0) -> EyeClosureStatus:
-    return EyeClosureStatus(eye_state, closure_seconds, 0, None, False)
+def _status(
+    eye_state: EyeState,
+    closure_seconds: float = 0.0,
+    *,
+    prolonged: bool = False,
+) -> EyeClosureStatus:
+    return EyeClosureStatus(eye_state, closure_seconds, 0, None, prolonged)
 
 
 def test_monitor_waits_for_enough_observable_time() -> None:
@@ -26,7 +31,7 @@ def test_monitor_calculates_time_weighted_perclos_and_high_state() -> None:
                                 elevated_score_threshold=35, high_score_threshold=65)
     monitor.update(_status(EyeState.OPEN), 0.0)
     monitor.update(_status(EyeState.CLOSED, 1.0), 2.0)
-    observation = monitor.update(_status(EyeState.CLOSED, 5.0), 6.0)
+    observation = monitor.update(_status(EyeState.CLOSED, 5.0, prolonged=True), 6.0)
 
     assert observation.observed_seconds == pytest.approx(6.0)
     assert observation.perclos == pytest.approx(4 / 6)

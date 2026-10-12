@@ -118,6 +118,9 @@ def test_behavior_contract_matches_desktop_configuration() -> None:
     assert contract["drowsiness"]["prolonged_closure_reference_s"] == drowsiness["prolonged_closure_reference_seconds"]
     assert contract["drowsiness"]["elevated_score_threshold"] == drowsiness["elevated_score_threshold"]
     assert contract["drowsiness"]["high_score_threshold"] == drowsiness["high_score_threshold"]
+    assert contract["drowsiness"]["confirmed_open_recovery_s"] == (
+        drowsiness["confirmed_open_recovery_seconds"]
+    )
     assert contract["attention"]["looking_away_persistence_s"] == distraction["brief_glance_grace_seconds"]
     assert contract["attention"]["looking_away_persistence_s"] == desktop["monitoring"]["looking_away_persistence_seconds"]
     assert contract["attention"]["face_absence_persistence_s"] == distraction["face_absence_threshold_seconds"]

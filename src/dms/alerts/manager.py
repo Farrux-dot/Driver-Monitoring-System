@@ -25,6 +25,7 @@ class AlertDecision:
     message: str
     show_visual: bool
     emit_audio: bool
+    cancel_active_output: bool = False
 
 
 class AlertManager:
@@ -43,16 +44,20 @@ class AlertManager:
         self._active_since: float | None = None
         self._last_audio_timestamp: float | None = None
         self._last_timestamp: float | None = None
+        self._last_level = AlertLevel.NONE
 
     def update(self, assessment: RiskAssessment, timestamp_seconds: float) -> AlertDecision:
         """Return the alert decision for a risk assessment at a monotonic timestamp."""
         if self._last_timestamp is not None and timestamp_seconds < self._last_timestamp:
             raise ValueError("Timestamps must be monotonic.")
         self._last_timestamp = timestamp_seconds
-        if assessment.risk_level in (RiskLevel.NORMAL, RiskLevel.MONITORING_LIMITED):
+        if (
+            assessment.risk_level in (RiskLevel.NORMAL, RiskLevel.MONITORING_LIMITED)
+            or not assessment.active_warning_required
+        ):
             self._active_risk = None
             self._active_since = None
-            return AlertDecision(AlertLevel.NONE, "", False, False)
+            return self._decision(AlertLevel.NONE, "", False, False)
 
         changed_risk = assessment.risk_level is not self._active_risk
         if changed_risk:
@@ -71,7 +76,13 @@ class AlertManager:
         emit_audio = should_request_audio and (escalation or audio_due)
         if emit_audio:
             self._last_audio_timestamp = timestamp_seconds
-        return AlertDecision(level, self._message_for(assessment), True, emit_audio)
+        return self._decision(level, self._message_for(assessment), True, emit_audio)
+
+    def _decision(self, level: AlertLevel, message: str, show_visual: bool,
+                  emit_audio: bool) -> AlertDecision:
+        cancel_active_output = self._last_level >= AlertLevel.AUDIO and level < AlertLevel.AUDIO
+        self._last_level = level
+        return AlertDecision(level, message, show_visual, emit_audio, cancel_active_output)
 
     def _level_for(self, risk_level: RiskLevel, timestamp_seconds: float) -> AlertLevel:
         if risk_level is RiskLevel.HIGH_RISK:

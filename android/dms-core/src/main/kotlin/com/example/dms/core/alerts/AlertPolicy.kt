@@ -31,6 +31,7 @@ data class AlertDecision(
     val message: String,
     val showVisual: Boolean,
     val emitAudio: Boolean,
+    val cancelActiveOutput: Boolean = false,
 )
 
 /** Stateful timing policy with no Android UI, audio, or vibration dependency. */
@@ -41,15 +42,19 @@ class AlertManager(
     private var activeSince: Double? = null
     private var lastAudioTimestamp: Double? = null
     private var lastTimestamp: Double? = null
+    private var lastLevel = AlertLevel.NONE
 
     fun update(assessment: RiskAssessment, timestampSeconds: Double): AlertDecision {
         requireMonotonic(timestampSeconds, lastTimestamp)
         lastTimestamp = timestampSeconds
 
-        if (assessment.riskState in NON_ALERTING_STATES) {
+        if (
+            assessment.riskState in NON_ALERTING_STATES ||
+            !assessment.activeWarningRequired
+        ) {
             activeRisk = null
             activeSince = null
-            return AlertDecision(AlertLevel.NONE, "", false, false)
+            return decision(AlertLevel.NONE, "", false, false)
         }
 
         val changedRisk = assessment.riskState != activeRisk
@@ -70,12 +75,23 @@ class AlertManager(
         val emitAudio = level >= AlertLevel.AUDIO && (escalation || audioDue)
         if (emitAudio) lastAudioTimestamp = timestampSeconds
 
-        return AlertDecision(
+        return decision(
             level = level,
             message = messageFor(assessment.riskState),
             showVisual = true,
             emitAudio = emitAudio,
         )
+    }
+
+    private fun decision(
+        level: AlertLevel,
+        message: String,
+        showVisual: Boolean,
+        emitAudio: Boolean,
+    ): AlertDecision {
+        val cancelActiveOutput = lastLevel >= AlertLevel.AUDIO && level < AlertLevel.AUDIO
+        lastLevel = level
+        return AlertDecision(level, message, showVisual, emitAudio, cancelActiveOutput)
     }
 
     private fun levelFor(riskState: RiskState, timestampSeconds: Double): AlertLevel {

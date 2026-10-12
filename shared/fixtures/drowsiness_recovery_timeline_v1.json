@@ -1,0 +1,43 @@
+{
+  "contract_version": "1.0.0",
+  "fixture_id": "drowsiness_recovery_timeline_v1",
+  "fixture_type": "drowsiness_recovery_timeline",
+  "description": "A current prolonged closure activates L3; confirmed reopening clears active output while elevated historical PERCLOS remains available as non-alerting evidence.",
+  "samples": [
+    {
+      "timestamp_s": 0.0,
+      "input": {"eye_state": "closed", "closure_s": 2.0, "prolonged": true, "perclos": 0.80},
+      "expected": {"drowsiness_state": "high", "recovery_phase": "none", "risk_state": "high_risk", "reasons": ["high_drowsiness", "current_prolonged_eye_closure"], "active_warning": true, "alert_level": 3, "cancel_output": false, "display_level": 3, "display_held": false}
+    },
+    {
+      "timestamp_s": 0.1,
+      "input": {"eye_state": "open", "closure_s": 0.0, "prolonged": false, "perclos": 0.79},
+      "expected": {"drowsiness_state": "high", "recovery_phase": "confirming_open", "risk_state": "high_risk", "reasons": ["high_drowsiness", "confirming_eye_reopening"], "active_warning": true, "alert_level": 3, "cancel_output": false, "display_level": 3, "display_held": false}
+    },
+    {
+      "timestamp_s": 1.099,
+      "input": {"eye_state": "open", "closure_s": 0.0, "prolonged": false, "perclos": 0.76},
+      "expected": {"drowsiness_state": "high", "recovery_phase": "confirming_open", "risk_state": "high_risk", "reasons": ["high_drowsiness", "confirming_eye_reopening"], "active_warning": true, "alert_level": 3, "cancel_output": false, "display_level": 3, "display_held": false}
+    },
+    {
+      "timestamp_s": 1.1,
+      "input": {"eye_state": "open", "closure_s": 0.0, "prolonged": false, "perclos": 0.75},
+      "expected": {"drowsiness_state": "elevated", "recovery_phase": "historical_perclos_only", "risk_state": "drowsy", "reasons": ["historical_perclos_evidence"], "active_warning": false, "alert_level": 0, "cancel_output": true, "display_level": 3, "display_held": true}
+    },
+    {
+      "timestamp_s": 3.099,
+      "input": {"eye_state": "open", "closure_s": 0.0, "prolonged": false, "perclos": 0.55},
+      "expected": {"drowsiness_state": "elevated", "recovery_phase": "historical_perclos_only", "risk_state": "drowsy", "reasons": ["historical_perclos_evidence"], "active_warning": false, "alert_level": 0, "cancel_output": false, "display_level": 3, "display_held": true}
+    },
+    {
+      "timestamp_s": 3.1,
+      "input": {"eye_state": "open", "closure_s": 0.0, "prolonged": false, "perclos": 0.54},
+      "expected": {"drowsiness_state": "elevated", "recovery_phase": "historical_perclos_only", "risk_state": "drowsy", "reasons": ["historical_perclos_evidence"], "active_warning": false, "alert_level": 0, "cancel_output": false, "display_level": 0, "display_held": false}
+    },
+    {
+      "timestamp_s": 3.2,
+      "input": {"eye_state": "closed", "closure_s": 0.9, "prolonged": true, "perclos": 0.55},
+      "expected": {"drowsiness_state": "high", "recovery_phase": "none", "risk_state": "high_risk", "reasons": ["high_drowsiness", "current_prolonged_eye_closure"], "active_warning": true, "alert_level": 3, "cancel_output": false, "display_level": 3, "display_held": false}
+    }
+  ]
+}

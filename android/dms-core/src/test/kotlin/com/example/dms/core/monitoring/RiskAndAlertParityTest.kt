@@ -27,8 +27,6 @@ class RiskAndAlertParityTest {
     fun drowsinessScoringMatchesSharedDesktopFixture() {
         val cases = fixture("fixtures/drowsiness_scoring_v1.json")
             .jsonObject.getValue("cases").jsonArray
-        val assessor = DrowsinessAssessor()
-
         cases.forEach { element ->
             val case = element.jsonObject
             val input = case.getValue("input").jsonObject
@@ -45,7 +43,8 @@ class RiskAndAlertParityTest {
                     eyeClosureDurationSeconds = input.getValue("closure_s").jsonPrimitive.double,
                     blinkCount = 0,
                     lastBlinkDurationSeconds = null,
-                    prolongedEyeClosure = false,
+                    prolongedEyeClosure =
+                        input.getValue("closure_s").jsonPrimitive.double >= 0.8,
                 ),
                 perclos = PerclosObservation(
                     perclos = perclos,
@@ -59,7 +58,7 @@ class RiskAndAlertParityTest {
                 yawn = yawn(false),
             )
 
-            val actual = assessor.evaluate(observation)
+            val actual = DrowsinessAssessor().evaluate(observation, 0.0)
 
             assertEquals(
                 expected.getValue("state").jsonPrimitive.content,
@@ -146,6 +145,10 @@ class RiskAndAlertParityTest {
             assertEquals(expected.getValue("message").jsonPrimitive.content, decision.message)
             assertEquals(expected.getValue("show_visual").jsonPrimitive.boolean, decision.showVisual)
             assertEquals(expected.getValue("emit_audio").jsonPrimitive.boolean, decision.emitAudio)
+            assertEquals(
+                expected["cancel_output"]?.jsonPrimitive?.boolean ?: false,
+                decision.cancelActiveOutput,
+            )
             assertEquals(expected.getValue("display_level").jsonPrimitive.int, display.level.value)
             assertEquals(expected.getValue("display_message").jsonPrimitive.content, display.message)
             assertEquals(expected.getValue("display_visible").jsonPrimitive.boolean, display.visible)
@@ -170,6 +173,8 @@ class RiskAndAlertParityTest {
                 closureScoreWeight = drowsiness.double("closure_score_weight"),
                 elevatedScoreThreshold = drowsiness.double("elevated_score_threshold"),
                 highScoreThreshold = drowsiness.double("high_score_threshold"),
+                confirmedOpenRecoverySeconds =
+                    drowsiness.double("confirmed_open_recovery_s"),
             ),
             DrowsinessAssessmentConfig(),
         )

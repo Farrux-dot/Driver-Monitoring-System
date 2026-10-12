@@ -10,7 +10,12 @@ from dms.features.eye_analysis import EyeClosureTracker, EyeState
 from dms.features.head_pose import HeadPose
 from dms.features.mouth_analysis import MouthState, YawnStatus
 from dms.monitoring.distraction import AttentionState, DistractionObservation
-from dms.monitoring.drowsiness import DrowsinessObservation, DrowsinessState
+from dms.monitoring.drowsiness import (
+    DrowsinessMonitor,
+    DrowsinessObservation,
+    DrowsinessRecoveryPhase,
+    DrowsinessState,
+)
 from dms.monitoring.risk_engine import RiskEngine, RiskLevel
 
 
@@ -69,3 +74,55 @@ def test_genuine_evidence_recovery_deescalates_risk_and_alert() -> None:
     assert clear_decision.level is AlertLevel.NONE
     assert held.visible is True and held.is_held is True
     assert cleared.visible is False
+
+
+def test_high_risk_recovery_preserves_historical_perclos_without_active_warning() -> None:
+    monitor = DrowsinessMonitor(minimum_observed_seconds=1.0)
+    engine = RiskEngine()
+    manager = AlertManager()
+    latch = VisualAlertLatch(hold_seconds=2.0)
+    distraction = DistractionObservation(
+        AttentionState.FORWARD, 0.0, 0.0, HeadPose(0.0, 0.0, 0.0)
+    )
+    yawn = YawnStatus(MouthState.CLOSED, 0.0, 0, None, False)
+
+    monitor.update(_status(EyeState.OPEN), 0.0)
+    monitor.update(_status(EyeState.CLOSED), 1.0)
+    high = monitor.update(_status(EyeState.CLOSED, 1.0, prolonged=True), 2.0)
+    high_risk = engine.evaluate(drowsiness=high, distraction=distraction, yawn=yawn)
+    high_alert = manager.update(high_risk, 2.0)
+    latch.update(high_alert, 2.0)
+
+    reopening = monitor.update(_status(EyeState.OPEN), 2.1)
+    still_confirming = monitor.update(_status(EyeState.OPEN), 3.099)
+    recovered = monitor.update(_status(EyeState.OPEN), 3.1)
+    recovered_risk = engine.evaluate(drowsiness=recovered, distraction=distraction, yawn=yawn)
+    recovered_alert = manager.update(recovered_risk, 3.1)
+    retained = latch.update(recovered_alert, 3.1)
+    cleared = latch.update(manager.update(recovered_risk, 5.101), 5.101)
+
+    assert high.state is DrowsinessState.HIGH
+    assert high_alert.level is AlertLevel.PERSISTENT
+    assert reopening.recovery_phase is DrowsinessRecoveryPhase.CONFIRMING_OPEN
+    assert still_confirming.state is DrowsinessState.HIGH
+    assert recovered.perclos is not None and recovered.perclos > 0.25
+    assert recovered.state is DrowsinessState.ELEVATED
+    assert recovered.recovery_phase is DrowsinessRecoveryPhase.HISTORICAL_PERCLOS_ONLY
+    assert recovered_risk.risk_level is RiskLevel.DROWSY
+    assert recovered_risk.reasons == ("historical_perclos_evidence",)
+    assert recovered_risk.active_warning_required is False
+    assert recovered_alert.level is AlertLevel.NONE
+    assert recovered_alert.cancel_active_output is True
+    assert retained.visible is True and retained.is_held is True
+    assert cleared.visible is False
+
+
+def _status(
+    state: EyeState,
+    closure_seconds: float = 0.0,
+    *,
+    prolonged: bool = False,
+):
+    from dms.features.eye_analysis import EyeClosureStatus
+
+    return EyeClosureStatus(state, closure_seconds, 0, None, prolonged)

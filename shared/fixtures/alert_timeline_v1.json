@@ -47,7 +47,7 @@
     {
       "timestamp_s": 13.0,
       "input": {"risk_state": "normal", "reasons": []},
-      "expected": {"alert_level": 0, "message": "", "show_visual": false, "emit_audio": false, "display_level": 3, "display_message": "High-risk driver-state observation", "display_visible": true, "display_is_held": true}
+      "expected": {"alert_level": 0, "message": "", "show_visual": false, "emit_audio": false, "cancel_output": true, "display_level": 3, "display_message": "High-risk driver-state observation", "display_visible": true, "display_is_held": true}
     },
     {
       "timestamp_s": 14.9,
@@ -82,7 +82,7 @@
     {
       "timestamp_s": 23.0,
       "input": {"risk_state": "monitoring_limited", "reasons": ["insufficient_eye_data"]},
-      "expected": {"alert_level": 0, "message": "", "show_visual": false, "emit_audio": false, "display_level": 2, "display_message": "Driver face not detected", "display_visible": true, "display_is_held": true}
+      "expected": {"alert_level": 0, "message": "", "show_visual": false, "emit_audio": false, "cancel_output": true, "display_level": 2, "display_message": "Driver face not detected", "display_visible": true, "display_is_held": true}
     },
     {
       "timestamp_s": 25.0,

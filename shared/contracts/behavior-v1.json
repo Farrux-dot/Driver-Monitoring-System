@@ -27,7 +27,8 @@
     "perclos_score_weight": 0.7,
     "closure_score_weight": 0.3,
     "elevated_score_threshold": 35.0,
-    "high_score_threshold": 65.0
+    "high_score_threshold": 65.0,
+    "confirmed_open_recovery_s": 1.0
   },
   "attention": {
     "looking_away_persistence_s": 5.0,

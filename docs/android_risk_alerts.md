@@ -34,9 +34,19 @@ score = 100 × (0.70 × normalized PERCLOS + 0.30 × normalized current closure)
 
 PERCLOS is normalized between 0.25 and 0.40. Current eye closure is normalized
 against 1.5 seconds. Scores below 35 are `NORMAL`, scores from 35 to below 65
-are `ELEVATED`, and scores at least 65 are `HIGH`. Until 15 seconds of valid eye
+are `ELEVATED`, and scores at least 65 are raw `HIGH` evidence. A raw high score
+becomes an active `HIGH` state only when supported by a current prolonged
+closure, or while a prior acute closure is waiting for confirmed reopening.
+Until 15 seconds of valid eye
 observations exist, the state is `INSUFFICIENT_DATA`; no drowsiness alert is
 generated from that condition.
+
+Reopening requires 1.0 second of continuous valid `OPEN` observations before
+the acute state clears. `UNKNOWN` observations restart that confirmation. The
+60-second PERCLOS window is never reset during recovery. If PERCLOS still
+produces a high historical score, the effective state is capped at `ELEVATED`
+and marked `HISTORICAL_PERCLOS_ONLY` only inside this explicit post-event
+recovery mode. High PERCLOS outside recovery retains normal HIGH eligibility.
 
 ## Risk precedence and reason codes
 
@@ -48,7 +58,8 @@ Rules are evaluated in this order:
    `continuous_looking_away`.
 4. Elevated drowsiness plus looking away -> `HIGH_RISK` /
    `elevated_drowsiness`, `looking_away`.
-5. Elevated drowsiness -> `DROWSY` / `elevated_drowsiness`.
+5. Elevated drowsiness -> `DROWSY` / `elevated_drowsiness`, or
+   `historical_perclos_evidence` after confirmed reopening.
 6. Sustained looking away -> `DISTRACTED` / `looking_away`.
 7. Insufficient eye data, brief face loss, or unavailable pose ->
    `MONITORING_LIMITED`.
@@ -78,6 +89,13 @@ explicitly labeled `RECENT EVENT — CLEARED`. It is rendered as an overlay, so
 showing or hiding it does not resize the camera preview or diagnostics panel.
 Held messages never re-trigger audio or vibration.
 
+Historical-only PERCLOS remains visible in diagnostics and keeps the analytical
+risk at `DROWSY`, but sets `activeWarningRequired=false`. The alert manager then
+returns L0, requests immediate cancellation of an in-progress L2/L3 tone or
+vibration, and allows the visual latch to retain the prior event for two
+seconds. A new prolonged closure or combined current risk bypasses this
+historical-only suppression and can immediately start a new L3 event.
+
 Camera lifecycle stops reset active alert escalation and cancel current device
 output so background time is not counted as continued driver risk.
 
@@ -85,6 +103,9 @@ output so background time is not counted as continued driver risk.
 
 - `drowsiness_scoring_v1.json` covers insufficient data, normal, elevated,
   high, and capped-score cases.
+- `drowsiness_recovery_timeline_v1.json` covers closure, L3, confirmed
+  reopening, elevated historical PERCLOS, device-output cancellation, retained
+  visual expiry, and a legitimate new L3 event.
 - `risk_cases_v1.json` covers every risk branch, precedence, and reason order.
 - `alert_timeline_v1.json` covers L1/L2/L3 transitions, both cooldowns,
   duplicate suppression, recovery, and retained-warning expiry.

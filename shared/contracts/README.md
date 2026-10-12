@@ -25,9 +25,11 @@ diagnosis.
   `head_pose_projection_v1.json` projects the shared 3D face model into known
   synthetic poses so Desktop OpenCV and Android OpenCV must recover the same
   forward, yaw, pitch, and roll conventions.
-  `drowsiness_scoring_v1.json`, `risk_cases_v1.json`, and
+  `drowsiness_scoring_v1.json`, `drowsiness_recovery_timeline_v1.json`,
+  `risk_cases_v1.json`, and
   `alert_timeline_v1.json` freeze scoring, risk precedence/reason codes, alert
-  escalation, cooldowns, duplicate suppression, and visual-warning retention.
+  escalation, recovery, cooldowns, duplicate suppression, active-output
+  cancellation, and visual-warning retention.
 
 ## Time and null rules
 

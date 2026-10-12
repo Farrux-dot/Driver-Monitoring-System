@@ -21,15 +21,19 @@ Milestone 7 adds OpenCV `solvePnP` head pose with canonical yaw, pitch, and roll
 plus duration-qualified looking-away and face-absence observations. Milestone 8
 adds explainable risk precedence, reason codes, rate-limited alert escalation,
 retained visual warnings, and Android audio/vibration output. Android session
-logging is not yet implemented. Android `0.7.1` corrects EAR/MOR distances for
-portrait pixel aspect and fixes the MediaPipe anatomical left/right eye labels.
+logging is not yet implemented. Android `0.7.1` corrected EAR/MOR distances for
+portrait pixel aspect and fixed the MediaPipe anatomical left/right eye labels.
+Android `0.7.2` separates current prolonged closure from rolling PERCLOS
+history: confirmed reopening clears active L3 output after one second without
+erasing the valid 60-second PERCLOS measurement.
 See
 `docs/android_toolchain.md`,
 `docs/android_contracts.md`, `docs/android_camerax.md`, and
 `docs/android_landmarks.md`, plus `docs/android_feature_metrics.md` and
 `docs/android_temporal_monitoring.md`, and
 `docs/android_head_pose_distraction.md`, `docs/android_risk_alerts.md`, and
-`docs/android_eye_state_diagnostic.md`.
+`docs/android_eye_state_diagnostic.md`, plus
+`docs/android_drowsiness_recovery.md`.
 
 Open the `android` directory in Android Studio to run the Android app. The first
 launch requests camera permission; frames remain on the device and are neither

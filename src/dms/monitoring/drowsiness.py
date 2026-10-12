@@ -18,6 +18,14 @@ class DrowsinessState(str, Enum):
     HIGH = "high"
 
 
+class DrowsinessRecoveryPhase(str, Enum):
+    """Relationship between current eye evidence and rolling PERCLOS history."""
+
+    NONE = "none"
+    CONFIRMING_OPEN = "confirming_open"
+    HISTORICAL_PERCLOS_ONLY = "historical_perclos_only"
+
+
 @dataclass(frozen=True)
 class DrowsinessObservation:
     """Explainable rolling eye-closure observations and data coverage."""
@@ -28,6 +36,10 @@ class DrowsinessObservation:
     observed_seconds: float
     coverage: float
     current_closure_seconds: float
+    current_prolonged_closure: bool = False
+    historical_perclos_state: DrowsinessState = DrowsinessState.NORMAL
+    recovery_phase: DrowsinessRecoveryPhase = DrowsinessRecoveryPhase.NONE
+    confirmed_open_seconds: float = 0.0
 
 
 @dataclass(frozen=True)
@@ -49,6 +61,7 @@ class DrowsinessMonitor:
         prolonged_closure_reference_seconds: float = 1.50,
         elevated_score_threshold: float = 35.0,
         high_score_threshold: float = 65.0,
+        confirmed_open_recovery_seconds: float = 1.0,
     ) -> None:
         if perclos_window_seconds <= 0:
             raise ValueError("perclos_window_seconds must be positive.")
@@ -60,6 +73,8 @@ class DrowsinessMonitor:
             raise ValueError("prolonged_closure_reference_seconds must be positive.")
         if not 0 <= elevated_score_threshold < high_score_threshold <= 100:
             raise ValueError("Score thresholds must satisfy 0 <= elevated < high <= 100.")
+        if confirmed_open_recovery_seconds <= 0:
+            raise ValueError("confirmed_open_recovery_seconds must be positive.")
         self._perclos_window_seconds = perclos_window_seconds
         self._minimum_observed_seconds = minimum_observed_seconds
         self._elevated_perclos_threshold = elevated_perclos_threshold
@@ -67,8 +82,12 @@ class DrowsinessMonitor:
         self._prolonged_closure_reference_seconds = prolonged_closure_reference_seconds
         self._elevated_score_threshold = elevated_score_threshold
         self._high_score_threshold = high_score_threshold
+        self._confirmed_open_recovery_seconds = confirmed_open_recovery_seconds
         self._samples: deque[_EyeSample] = deque()
         self._last_timestamp: float | None = None
+        self._acute_high_active = False
+        self._historical_recovery_active = False
+        self._open_since: float | None = None
 
     def update(self, eye_status: EyeClosureStatus, timestamp_seconds: float) -> DrowsinessObservation:
         """Add one eye-status sample and return the current rolling observation."""
@@ -80,12 +99,72 @@ class DrowsinessMonitor:
         observed_seconds, closed_seconds = self._time_totals(timestamp_seconds)
         coverage = observed_seconds / self._perclos_window_seconds
         if observed_seconds < self._minimum_observed_seconds:
-            return DrowsinessObservation(DrowsinessState.INSUFFICIENT_DATA, None, None, observed_seconds,
-                                        coverage, eye_status.eye_closure_duration_seconds)
+            return DrowsinessObservation(
+                DrowsinessState.INSUFFICIENT_DATA,
+                None,
+                None,
+                observed_seconds,
+                coverage,
+                eye_status.eye_closure_duration_seconds,
+                eye_status.prolonged_eye_closure,
+            )
         perclos = closed_seconds / observed_seconds
         score = self._score(perclos, eye_status.eye_closure_duration_seconds)
-        return DrowsinessObservation(self._state_for_score(score), score, perclos, observed_seconds,
-                                    coverage, eye_status.eye_closure_duration_seconds)
+        raw_state = self._state_for_score(score)
+        historical_state = self._state_for_score(self._score(perclos, 0.0))
+        current_prolonged = eye_status.prolonged_eye_closure
+
+        if current_prolonged and raw_state is DrowsinessState.HIGH:
+            self._acute_high_active = True
+            self._historical_recovery_active = False
+            self._open_since = None
+
+        recovery_phase = DrowsinessRecoveryPhase.NONE
+        confirmed_open_seconds = 0.0
+        if self._acute_high_active:
+            if eye_status.eye_state is EyeState.OPEN:
+                if self._open_since is None:
+                    self._open_since = timestamp_seconds
+                confirmed_open_seconds = timestamp_seconds - self._open_since
+                if confirmed_open_seconds >= self._confirmed_open_recovery_seconds:
+                    self._acute_high_active = False
+                    self._open_since = None
+                    self._historical_recovery_active = (
+                        historical_state is not DrowsinessState.NORMAL
+                    )
+                    recovery_phase = self._historical_phase(historical_state)
+                    state = self._cap_historical_high(raw_state)
+                else:
+                    recovery_phase = DrowsinessRecoveryPhase.CONFIRMING_OPEN
+                    state = DrowsinessState.HIGH
+            else:
+                self._open_since = None
+                state = DrowsinessState.HIGH
+        else:
+            self._open_since = None
+            if (
+                self._historical_recovery_active
+                and historical_state is DrowsinessState.NORMAL
+            ):
+                self._historical_recovery_active = False
+            if self._historical_recovery_active:
+                recovery_phase = DrowsinessRecoveryPhase.HISTORICAL_PERCLOS_ONLY
+                state = self._cap_historical_high(raw_state)
+            else:
+                state = raw_state
+
+        return DrowsinessObservation(
+            state,
+            score,
+            perclos,
+            observed_seconds,
+            coverage,
+            eye_status.eye_closure_duration_seconds,
+            current_prolonged,
+            historical_state,
+            recovery_phase,
+            confirmed_open_seconds,
+        )
 
     def _prune(self, window_start: float) -> None:
         """Keep one sample before the window to preserve interval state."""
@@ -124,3 +203,15 @@ class DrowsinessMonitor:
         if score >= self._elevated_score_threshold:
             return DrowsinessState.ELEVATED
         return DrowsinessState.NORMAL
+
+    @staticmethod
+    def _cap_historical_high(state: DrowsinessState) -> DrowsinessState:
+        if state is DrowsinessState.HIGH:
+            return DrowsinessState.ELEVATED
+        return state
+
+    @staticmethod
+    def _historical_phase(state: DrowsinessState) -> DrowsinessRecoveryPhase:
+        if state is DrowsinessState.NORMAL:
+            return DrowsinessRecoveryPhase.NONE
+        return DrowsinessRecoveryPhase.HISTORICAL_PERCLOS_ONLY

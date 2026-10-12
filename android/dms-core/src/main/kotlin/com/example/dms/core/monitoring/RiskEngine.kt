@@ -17,6 +17,7 @@ data class RiskConfig(
 data class RiskAssessment(
     val riskState: RiskState,
     val reasons: List<String>,
+    val activeWarningRequired: Boolean = true,
 )
 
 /** Pure Kotlin port of the approved Desktop risk precedence and reason codes. */
@@ -43,7 +44,16 @@ class RiskEngine(
         return when {
             drowsinessHigh -> RiskAssessment(
                 RiskState.HIGH_RISK,
-                reasons("high_drowsiness", yawnSupport),
+                reasons(
+                    "high_drowsiness",
+                    yawnSupport,
+                    when {
+                        drowsiness.currentProlongedClosure -> "current_prolonged_eye_closure"
+                        drowsiness.recoveryPhase == DrowsinessRecoveryPhase.CONFIRMING_OPEN ->
+                            "confirming_eye_reopening"
+                        else -> null
+                    },
+                ),
             )
             prolongedLookingAway -> RiskAssessment(
                 RiskState.HIGH_RISK,
@@ -51,11 +61,35 @@ class RiskEngine(
             )
             drowsinessElevated && lookingAway -> RiskAssessment(
                 RiskState.HIGH_RISK,
-                reasons("elevated_drowsiness", yawnSupport, "looking_away"),
+                reasons(
+                    if (
+                        drowsiness.recoveryPhase ==
+                        DrowsinessRecoveryPhase.HISTORICAL_PERCLOS_ONLY
+                    ) {
+                        "historical_perclos_evidence"
+                    } else {
+                        "elevated_drowsiness"
+                    },
+                    yawnSupport,
+                    "looking_away",
+                ),
             )
             drowsinessElevated -> RiskAssessment(
                 RiskState.DROWSY,
-                reasons("elevated_drowsiness", yawnSupport),
+                reasons(
+                    if (
+                        drowsiness.recoveryPhase ==
+                        DrowsinessRecoveryPhase.HISTORICAL_PERCLOS_ONLY
+                    ) {
+                        "historical_perclos_evidence"
+                    } else {
+                        "elevated_drowsiness"
+                    },
+                    yawnSupport,
+                ),
+                activeWarningRequired =
+                    drowsiness.recoveryPhase !=
+                    DrowsinessRecoveryPhase.HISTORICAL_PERCLOS_ONLY || yawnSupport,
             )
             lookingAway -> RiskAssessment(RiskState.DISTRACTED, listOf("looking_away"))
             drowsiness.state == DrowsinessState.INSUFFICIENT_DATA -> RiskAssessment(
