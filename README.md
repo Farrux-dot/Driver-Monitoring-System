@@ -69,9 +69,9 @@ launch requests camera permission; frames remain on the device and are neither
 stored nor uploaded. Derived numerical observations are written only after the
 user explicitly selects **Start Recording**.
 
-## Phase 1 status
+## Current status
 
-The project foundation provides a modular Python package, a basic OpenCV camera/video preview, and a MediaPipe facial-landmark debugging overlay. No drowsiness, distraction, impairment, or medical-condition detection is implemented yet.
+The prototype observes eye closure, blinks, PERCLOS, yawning-like mouth opening, head pose and face absence, and combines these observations into risk states and alerts. It runs on Windows desktop and Android. Detection accuracy has not yet been measured on a labelled dataset. It does not detect impairment or medical conditions and is not a safety-certified system.
 
 ## Planned architecture
 
